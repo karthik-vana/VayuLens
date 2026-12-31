@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f9f8">
-<meta name="description" content="Estimate the next day's Indian Air Quality Index from a city bulletin, explore the uncertainty and check past forecasts against actual readings in 24 cities.">
-<title>HawaCast · India's next-day air quality</title>
+<meta name="description" content="Explore particle and weather estimates across India, replay historic air quality and forecast the next day's AQI for 24 cities.">
+<title>HawaCast · India air map and next-day AQI</title>
 <link rel="icon" href="/mark.svg" type="image/svg+xml">
-<link rel="preload" as="image" href="/coast.webp">
+<link rel="preload" as="image" href="/art/c0.webp">
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.mjs"></script>
 </head>
@@ -16,7 +16,7 @@
 <header id="top">
  <div class="wrap bar">
   <a class="brand" href="#top"><img src="/mark.svg" alt="" width="43" height="42">HawaCast</a>
-  <nav aria-label="Main"><a href="#top" aria-current="page">Forecast</a><a href="#models">Compare models</a><a href="#about">About</a></nav>
+  <nav aria-label="Main"><a href="#top" aria-current="page">Forecast</a><a href="#india">India map</a><a href="#models">Models</a><a href="#about">About</a></nav>
   <a class="official" href="https://airquality.cpcb.gov.in/ccr/repository/aqi" target="_blank" rel="noopener noreferrer">Official AQI <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
  </div>
 </header>
@@ -25,7 +25,7 @@
  <noscript>HawaCast runs its models in your browser. Please enable JavaScript to see the forecast.</noscript>
  <div id="ready" hidden>
  <section class="scene" aria-label="Next-day air quality forecast">
-  <svg class="gulls" viewBox="0 0 115 45" aria-hidden="true"><path d="M1 10q12-8 20 2 6-11 19-9M62 22q9-6 16 2 6-9 16-6M33 35q7-5 12 1 5-7 12-6"/></svg>
+  <figure class="vista"><img id="cityArt" src="/art/c0.webp" width="760" height="333" fetchpriority="high" alt=""><figcaption id="landmark"></figcaption></figure>
   <div class="wrap">
    <div class="hero">
     <div class="meta"><span id="modeBadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></svg><span id="modeText"></span></span><span id="target"></span></div>
@@ -38,6 +38,7 @@
     <rect x="301" y="7" width="98" height="7" rx="3" fill="#e05951"/><rect x="401" y="7" width="99" height="7" rx="3" fill="#913c68"/>
     <circle id="pin" r="8" cy="10" stroke="#fff" stroke-width="3" fill="#113744"/></svg>
     <div><span>0</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span></div></div>
+    <a href="#india" class="toMap"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zm7-3v15m6-12v15"/></svg> Explore current air on the India map <span>→</span></a>
     <span class="sr" id="notice" role="status"></span>
    </div>
   </div>
@@ -52,11 +53,62 @@
     <label>Model<span class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><select id="model"></select></span></label>
     <button type="submit" class="primary"><span id="action">Enter my AQI</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
    </div>
+   <div id="priorBox" hidden><label>Previous day’s 4 pm AQI (optional)<input id="prior" type="text" maxlength="5" inputmode="numeric" placeholder="0–500" aria-describedby="priorHint"></label><span class="caption" id="priorHint">Use the same city, one day earlier. Leave this blank to use the one-reading model.</span></div>
    <div class="helper"><span id="hint"></span><button type="button" class="link" id="back" hidden>Back to replay</button></div>
    <p role="alert" id="error"></p>
   </form>
   <p class="warning" id="warning" hidden></p>
-  <div class="duo">
+  <section id="india" class="card atlas" aria-labelledby="atlasTitle">
+   <div class="row">
+    <div><p class="eyebrow">28 states · 8 union territories</p><h2 id="atlasTitle">Explore India’s air</h2></div>
+    <button type="button" class="mini" id="syncCity">Use forecast city</button>
+   </div>
+   <div class="atlasGrid">
+    <div class="geography">
+     <div class="mapBox">
+      <div class="compass" aria-hidden="true">N<br>↑</div>
+      <p id="mapLabel" aria-hidden="true"></p>
+      <svg id="map" role="img" aria-label="India. Choose a region on the map or use the state and city menus." viewBox="0 0 570 635"></svg>
+      <div class="mapKey"><span>State or UT</span><span>City forecast</span><span>Selected point</span></div>
+     </div>
+     <p class="caption">Choose an area or a city dot. Colours show selection, not pollution levels. <a href="https://github.com/udit-001/india-maps-data">Illustrative boundaries</a> by udit-001.</p>
+    </div>
+    <div class="explorer">
+     <div class="pickers">
+      <label>State or union territory<span class="field"><select id="region"></select></span></label>
+      <label>Reference city<span class="field"><select id="point"></select></span></label>
+     </div>
+     <div class="postcard">
+      <img id="stateArt" width="410" height="305" alt="" loading="lazy">
+      <div><p class="eyebrow" id="kind"></p><h3 id="stateName"></h3><p id="stateLandmark"></p><button type="button" class="link" id="flipArt"></button></div>
+     </div>
+     <div id="current">
+      <div class="row"><h3 id="airTitle"></h3><button class="mini" id="refresh" type="button">Refresh</button></div>
+      <p class="caption" id="asof" role="status"></p>
+      <dl id="readings" hidden>
+       <div><dt>PM2.5</dt><dd id="fine"></dd></div>
+       <div><dt>PM10</dt><dd id="coarse"></dd></div>
+       <div><dt>Temperature</dt><dd id="temp"></dd></div>
+       <div><dt>Wind</dt><dd id="wind"></dd></div>
+       <div><dt>Humidity</dt><dd id="humidity"></dd></div>
+      </dl>
+      <div id="outlook" hidden>
+       <div class="row"><b>Hourly outlook</b><div class="switch" role="group" aria-label="Particle size"><button id="pm25" aria-pressed="true">PM2.5</button><button id="pm10" aria-pressed="false">PM10</button></div></div>
+       <div id="skyline" aria-hidden="true"></div>
+       <div id="hourTicks" aria-hidden="true"></div>
+       <label for="hour" id="hourLabel">Explore by hour</label>
+       <input type="range" id="hour" min="0" max="23" step="1" value="0" aria-labelledby="hourLabel">
+       <output id="hourValue" for="hour"></output>
+       <p class="caption" id="window"></p>
+      </div>
+      <p class="caption" id="mapNote"></p>
+      <button type="button" class="primary" id="openCity"></button>
+     </div>
+    </div>
+   </div>
+   <p class="caption sources">Model estimates near the chosen point only. These are particle levels in µg/m³, separate from India’s official AQI. Air data from <a href="https://atmosphere.copernicus.eu/">CAMS</a> via <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo</a> · <a href="https://open-meteo.com/en/docs">Weather by Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="#about">What do these numbers mean?</a></p>
+  </section>
+  <div class="duo" id="analysis">
    <section class="card chartCard" aria-labelledby="chartTitle">
     <div class="row"><h2 id="chartTitle">AQI trend</h2><button type="button" class="mini" id="reveal" aria-pressed="false">Show actual</button></div>
     <div id="legend"><span>Recorded</span><span>Forecast</span><span>Estimated range</span></div>
@@ -73,7 +125,7 @@
   <section id="models" class="card compare">
    <div class="row"><h2>Compare models</h2><div class="switch" role="group" aria-label="Test results for"><button id="all" aria-pressed="true">All cities</button><button id="local" aria-pressed="false">Selected city</button></div></div>
    <p id="scope"></p>
-   <div id="comparison"></div>
+   <div id="comparison"></div><p class="caption" id="tradeoff"></p>
    <p class="caption" id="findings"></p>
    <details id="errors"><summary>Where the forecasts go wrong</summary>
     <p id="failure"></p><h3>Average error by month · all cities</h3>
@@ -83,18 +135,50 @@
    </details>
   </section>
   <section id="about" class="card about">
+   <p class="eyebrow">A field guide for India</p>
    <h2>About HawaCast</h2>
-   <p>Air quality can change between a morning plan and an afternoon event. HawaCast uses one city reading to estimate the next day's 4 pm Indian Air Quality Index (AQI). Higher numbers mean more pollution. This is an independent planning tool, not an official warning or a measure of your street.</p>
-   <details><summary>How to make a forecast</summary>
-   <ol><li>Find your city’s daily 4 pm AQI in the <a href="https://airquality.cpcb.gov.in/ccr/repository/aqi" target="_blank" rel="noopener noreferrer">CPCB AQI repository</a>. Use the city value on the Indian scale. Station readings and US AQI are different.</li><li>Choose your city and press <b>Enter my AQI</b>. Set the bulletin date and type the reading. Press <b>Get forecast</b>.</li><li>Check the range and compare models. In historical replay, choose an earlier date and press <b>Show actual</b> to see what happened.</li></ol>
-   <p>India’s AQI bands are Good (0–50), Satisfactory (51–100), Moderate (101–200), Poor (201–300), Very poor (301–400) and Severe (401–500). <a href="https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2307658&amp;lang=2&amp;reg=48">Official scale</a>.</p></details>
-   <details><summary>Data, training and limitations</summary>
-    <p>We matched consecutive CPCB bulletins for 24 cities. Three models learn how much the AQI changes from the last reading, city, monthly history, season and day of the week. Python and scikit-learn fit the models. Small numeric files let JavaScript run them on your device.</p>
-    <p>We compared settings on 2023 and 2024, then fitted the models on 65,915 pairs through 2024. We used 8,360 pairs from 2025 for ranges and reserved 7,595 pairs from 2026 for testing. Boosted trees had the lowest average validation error. Different cities can have different winners.</p>
-    <p>The model has no live wind, fire or construction information. Pollution spikes are easy to miss. This archive ends on 22 November 2026. Later inputs are outside the measured test period. Always check local official updates.</p>
-    <p>Source: Central Pollution Control Board of India. Bulletin data compiled by <a href="https://github.com/koushikxy/india-city-air-quality-python">koushikxy</a> and cross-checked against <a href="https://github.com/urbanemissionsinfo/AQI_bulletins">UrbanEmissions</a>. Both use the same underlying reports.</p>
+   <p>Should a school review its outdoor plans tomorrow? When might particle levels be lower along a commute? Karthik Vana built HawaCast to help people in India ask those questions, see how uncertain the answer is and check it against a published reading.</p>
+   <p><b>Two views answer different questions.</b> The India map shows current conditions and hourly particle estimates around 48 places. The daily forecast estimates the next 4 pm city AQI in 24 cities. The first forecast you see is a dated replay so you can test it for yourself.</p>
+   <details><summary>How to explore the India map</summary>
+    <ol><li>Choose <a href="#india">India map</a>. Tap a state or union territory (UT), or use the menu. Use <b>View city</b> or <b>View region</b> to switch between the two landmark illustrations. The pictures are artistic interpretations and do not show current visibility.</li>
+    <li>Check the <b>reference city</b>. This is the location used for the numbers. One reading cannot describe a whole state. Dark dots mark cities with a trained daily forecast. If several dots overlap, choose the city from the menu.</li>
+    <li>Choose PM2.5 or PM10 and move the slider. Each bar shows one hourly estimate. Taller bars mean more particles, and the highlighted bar shows the selected hour. Compare hours before a commute or an open-air event. Even the lowest value could still be high.</li>
+    <li>Check the time shown in <b>IST</b>, Indian Standard Time. Refresh checks the shared data, which can be cached. If recent data is missing the app says so. Choose <b>Use forecast city</b> to return the map to the city at the top.</li></ol>
    </details>
-   <details><summary>Privacy and session checks</summary><p>Forecasts run on this page. Your readings stay in this tab unless you save a CSV. There are no analytics cookies. The host can record ordinary page requests. The optional developer API is separate.</p><p id="monitor"></p><p id="feedback"></p></details>
+   <details><summary>How to predict tomorrow’s AQI</summary>
+    <ol><li>Find the <a href="https://airquality.cpcb.gov.in/ccr/repository/aqi" target="_blank" rel="noopener noreferrer">CPCB daily bulletin</a>. CPCB is India’s Central Pollution Control Board. Use the Indian city value in the 4 pm report. A single station, a US AQI value or a particle concentration uses a different measure.</li>
+    <li>Pick your city and press <b>Enter my AQI</b>. Enter the report date and a whole number from 0 to 500. For <b>Two-day trend</b>, add the previous calendar day’s 4 pm reading for the same city if you have it. Leave it blank to use Boosted trees instead. Choose <b>Get forecast</b>.</li>
+    <li>Read the date, category and range together. See <a href="#analysis">Behind the forecast</a> to learn how changing the input affects the result. Compare the models or download a CSV, a table you can open in a spreadsheet.</li>
+    <li>Try <b>Back to replay</b>. In Visakhapatnam on 21 November 2026 the reading was 93 after 38 the day before. Two-day trend estimated 102. Choose <b>Show actual</b> to see the published 89. The difference was 13 points and the category changed.</li></ol>
+   </details>
+   <details><summary>What do AQI, PM2.5, PM10 and µg/m³ mean?</summary>
+    <p><b>AQI</b> stands for Air Quality Index. It turns information about several pollutants into a single number. Higher numbers indicate more pollution. India’s <a href="https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2307658&amp;lang=2&amp;reg=48">official categories</a> are Good (0–50), Satisfactory (51–100), Moderate (101–200), Poor (201–300), Very poor (301–400) and Severe (401–500).</p>
+    <p><b>PM</b> means particulate matter, tiny particles suspended in air. <a href="https://www.epa.gov/pm-pollution/particulate-matter-pm-basics">PM10</a> includes particles up to about 10 micrometres across. PM2.5 is the finer group up to about 2.5 micrometres. One micrometre is a thousandth of a millimetre. <b>µg/m³</b> counts the mass in micrograms in a cubic metre of air. A PM2.5 value of 60 does <em>not</em> mean an AQI of 60.</p>
+    <p><b>Temperature</b> is in degrees Celsius. <b>Wind</b> is the speed in kilometres per hour. <b>Humidity</b> shows how much water vapour the air holds relative to its capacity at that temperature. These values provide context on the map. The daily model only uses bulletin history and the calendar.</p>
+   </details>
+   <details><summary>Where do the current numbers come from?</summary>
+    <p>The <a href="https://atmosphere.copernicus.eu/">Copernicus Atmosphere Monitoring Service (CAMS)</a> models the movement and concentration of pollutants. <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo</a> provides those estimates and a separate weather feed through an API, a way for programs to request data. The global air model uses a grid about 45 km across. Nearby cities can share the same values. Traffic, dust or a fire on your street may be missed.</p>
+    <p>The app checks the locations, units, time and values. It requests up to 24 hourly estimates and hides current values more than two hours old. The timestamp is the time the estimate describes. The underlying model updates less often. We have not compared the hourly feed against local sensors. Check official local reports before making important decisions.</p>
+   </details>
+   <details><summary>How was HawaCast built and trained?</summary>
+    <p>Karthik built the training pipeline with Python, pandas and scikit-learn. The project uses CPCB bulletins compiled by <a href="https://github.com/koushikxy/india-city-air-quality-python">koushikxy</a>. A second extraction by <a href="https://github.com/urbanemissionsinfo/AQI_bulletins">UrbanEmissions</a> matched 6,801 overlapping readings for these cities. Both come from the same bulletins. The check catches copying errors, but cannot verify a sensor.</p>
+    <p>The training code pairs each valid reading with the next calendar day for that city. Missing days stay missing. It uses the city, time of year, day of the week, AQI and the city’s typical monthly value from earlier years. The two-day model also learns from the direction and size of the recent change.</p>
+    <p>Settings were tried on 2023 and 2024 using only earlier years for fitting. The final models learned from 65,915 pairs through 2024, including 64,386 with the extra previous reading. The 8,360 pairs from 2025 helped set the ranges. The comparison uses 7,595 later cases from 1 January to 22 November 2026. Later dates have no published test score here.</p>
+    <p>JavaScript runs the saved model numbers on your device. SVG draws the interactive map and charts. Small WebP pictures load as you explore. Automated checks compare the browser calculations with Python. <a href="https://github.com/karthik-vana/HawaCast">Explore the source code and training instructions</a>.</p>
+   </details>
+   <details><summary>How do the models differ?</summary>
+    <p><b>Two-day trend</b> uses yesterday’s number as well as today’s. <b>Boosted trees</b> uses one reading. Both learn a series of small decisions, each helping correct earlier errors. <b>Neural network</b> combines learned signals to find patterns. <b>Ridge regression</b> adds weighted clues and limits large weights. <b>No change</b> simply repeats the current reading. This gives the trained models a simple comparison to beat.</p>
+    <p>The recommended model has the smallest overall average error in this replay. With no previous day, the app uses the one-reading tree model and its range. Compare results for your own city. A simpler model can do better there.</p>
+   </details>
+   <details><summary>How accurate is it and when does it fail?</summary>
+    <p><b>Average error</b> is the average distance between an estimate and the actual AQI, whether too high or too low. Two-day trend averaged 16.47 points and got the category right in 75.94% of historical tests. A category match can hide a large error. The new model was evaluated on a period already used to assess earlier models. Future performance still needs testing.</p>
+    <p><b>Estimated range</b> uses past errors to aim for about 8 out of 10 readings inside the range. <b>In range</b> shows how often that worked in the test. A particular day can fall well outside. A limited-data warning means the training records include few similar readings.</p>
+    <p>Two-day trend missed 156 of the 504 days above 200 and wrongly predicted that level 153 times. Unusual weather, smoke and local sources can cause sudden changes. This tool cannot tell you that an outdoor activity is safe. Use official alerts and local guidance.</p>
+   </details>
+   <details><summary>What stays private? What has this tab checked?</summary>
+    <p>Your typed readings stay in this tab unless you save a file. The map requests the same set of public places for everyone. There is no GPS request or analytics cookie. The host can log ordinary page requests. The separate <a href="https://github.com/karthik-vana/HawaCast/blob/main/docs/OPERATIONS.md">developer API</a> receives values only when a caller sends them directly.</p>
+    <p id="monitor"></p><p id="feedback"></p>
+   </details>
   </section>
   <footer><span>HawaCast · Built by Karthik Vana</span><a href="#top">Back to top ↑</a></footer>
  </div>

@@ -18,7 +18,11 @@ HawaCast brings the source reading, model switch, uncertainty, revealed outcome 
 - [MAPIE](https://github.com/scikit-learn-contrib/MAPIE) and [Romano et al.](https://arxiv.org/abs/1905.03222) informed interval design. This project uses normalized residuals and a split calibration year. It does not implement quantile regression or claim guaranteed coverage under time dependence.
 - [CPCB category definitions published by PIB](https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2307658&lang=2&reg=48) define the six display bands. Direct numerical evaluation uses unrounded input readings from the city bulletins and whole-point forecasts.
 - A generative assistant would introduce additional latency and a risk of unsupported advice. All text about a forecast is calculated from model outputs or linked observations.
-- Historical mode defaults to Visakhapatnam. The original coastal illustration is decorative, including when other cities are selected. Visuals never act as a surrogate for measured visibility or weather.
+- Historical mode defaults to Visakhapatnam. City and state artwork changes with the selection. Visuals never act as a surrogate for measured visibility or weather.
+
+## Hourly and daily estimates
+
+[CAMS global forecasts](https://open-meteo.com/en/docs/air-quality-api) and [Open-Meteo](https://github.com/open-meteo/open-meteo) made the map possible without personal coordinates or paid keys. We label hourly estimates separately from CPCB bulletins. Feeding reanalysis or current modeled weather into a historical backtest without archived forecasts as issued would give the model information it could not have used at the time.
 
 ## Evidence boundary
 

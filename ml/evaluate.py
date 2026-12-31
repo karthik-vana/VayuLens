@@ -11,7 +11,7 @@ def main():
     test=all_rows[all_rows.target.dt.year==2026].copy()
     pred=np.zeros(len(test),dtype=int)
     for city in expected:
-        pred[test.city==city]=np.array(expected[city]["boost"])[:,0]
+        pred[test.city==city]=np.array(expected[city]["trend"])[:,0]
     test["gain"]=(test.aqi-test.y).abs()-(pred-test.y).abs()
     daily=test.groupby("target").gain.agg(["sum","count"])
     assert len(daily)==(daily.index.max()-daily.index.min()).days+1
@@ -22,7 +22,7 @@ def main():
         idx=(starts[:,:,None]+np.arange(span)).reshape(len(starts),-1)[:,:n]%n
         vals=daily["sum"].to_numpy()[idx].sum(axis=1)/daily["count"].to_numpy()[idx].sum(axis=1)
         return [round(float(v),4) for v in np.quantile(vals,[.025,.975])]
-    report={"targetDays":len(daily),"meanGain":round(float(test.gain.mean()),4),
+    report={"model":"trend","targetDays":len(daily),"meanGain":round(float(test.gain.mean()),4),
         "relativeGainPct":round(float(100*test.gain.mean()/(test.y-test.aqi).abs().mean()),3),
         "citiesImproved":int((test.groupby("city").gain.mean()>0).sum()),
         "blockBootstrap95":{str(b):estimate(b) for b in [7,14,28]}}

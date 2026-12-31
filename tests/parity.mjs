@@ -1,4 +1,4 @@
-import {predict} from '../public/engine.mjs';
+import {predict,previous} from '../public/engine.mjs';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const read=p=>JSON.parse(readFileSync(p));
@@ -7,7 +7,7 @@ let n=0;
 for(const city of model.cities) {
   for(const [i,[date,aqi]] of days[city].entries()) {
     for(const key of Object.keys(expected[city])) {
-      const r=predict(model,{city,date,aqi,model:key},Date.UTC(2026,11,1));
+      const r=predict(model,{city,date,aqi,prior:previous(model,days,city,date),model:key},Date.UTC(2026,11,1));
       assert.deepEqual([r.estimate,r.low,r.high],expected[city][key][i],city+' '+date+' '+key);
       n++;
     }

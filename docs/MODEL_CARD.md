@@ -1,4 +1,4 @@
-# HawaCast model card · release 1
+# HawaCast model card · release 2
 
 **Task.** Given a supported Indian city, bulletin date in India and 4 pm city AQI, estimate the next calendar day's 4 pm city AQI on the Indian scale. Replay and manual mode use identical weights. The optional HTTP endpoint shares the same JavaScript function.
 
@@ -25,19 +25,22 @@ The split key is always the **target day**. A reading may be yesterday’s outco
 | Search | 2023 and 2024 | Fit through each preceding December, then evaluate the next whole year |
 | Final fit | 2 May 2015 – 31 Dec 2024 | 65,915 next-day pairs |
 | Calibration | 2025 | 8,360 pairs, used only for interval widths |
-| Locked evaluation | 1 Jan – 22 Nov 2026 | 7,595 pairs across 326 days |
+| Retrospective comparison | 1 Jan – 22 Nov 2026 | 7,595 pairs across 326 days |
 
-The nine settings are scored by the arithmetic mean of 2023 and 2024 mean absolute error (MAE). All point models learn (next AQI − observed AQI) / 50. At inference, the change is rescaled and added to the observed value, then clipped to 0–500 and rounded to a whole point.
+The original nine settings are scored by the arithmetic mean of 2023 and 2024 mean absolute error (MAE). All point models learn (next AQI − observed AQI) / 50. At inference, the change is rescaled and added to the observed value, then clipped to 0–500 and rounded to a whole point.
 
 Features comprise observed AQI, training-fold city/month median, difference from that median, log reading, annual and semiannual harmonics, day-of-week harmonics, city indicators and their interactions with the difference. Daily time features use the known forecast date. No pollutant measured after issuance, future station count or observed next-day value is supplied. No random split or label interpolation is used.
 
 | Family | Tried | Selected | Validation MAE 2023 / 2024 |
 |---|---|---|---|
+| Two-day gradient boosting | (7,90), (12,130), (20,150) on adjacent readings | 12 leaves, 130 rounds | 20.00 / 18.30 |
 | Histogram gradient boosting | Leaves and rounds of (7,80), (15,120), (15,200) | 7 leaves, 80 rounds, absolute-error loss | 20.10 / 18.43 |
 | Neural network | Hidden layers of 16, 32→12, 48→16 | 16 ReLU units, Adam | 20.45 / 18.55 |
 | Ridge | Penalty 1, 20, 150 | 150 | 20.48 / 18.81 |
 
-Boosted trees won on mean validation MAE. There is no per-city selection on the test set. The no-change forecast has no fitted point weights. All four approaches get separate interval calibration.
+The original one-reading search selected boosted trees. Version 2 adds the prior calendar day's reading, signed and absolute changes, and change divided by the sum of both readings plus 10. Models train only on earlier information. The trend model uses 64,386 fit pairs and 8,242 calibration pairs. Of 7,595 test cases, 7,517 have the required prior. The remaining 78 use the original boosted trees point and range. On the 7,517 common cases the new MAE was 16.504 versus 16.606 for the one-reading model. All five approaches get separate interval calibration. The no-change forecast has no fitted point weights.
+
+The 2026 comparison period had already been seen for version 1. It is a retrospective benchmark for version 2. No city-specific winner was selected. A new, prospectively collected period is needed to assess generalization. Open-Meteo values do not enter model fitting, inference or these scores.
 
 ## Uncertainty
 
@@ -49,16 +52,17 @@ The limited-support flag is set outside the city's training range, or when fewer
 
 | Approach | MAE | RMSE | Mean signed error | 90th percentile absolute error | Band match | Range coverage | Mean width |
 |---|---:|---:|---:|---:|---:|---:|---:|
+| Two-day trend with fallback | 16.471 | 25.336 | +1.343 | 40 | 75.94% | 82.70% | 53.10 |
 | Boosted trees | 16.573 | 25.535 | +1.521 | 40 | 76.00% | 82.74% | 53.40 |
 | Neural network | 17.100 | 25.707 | +3.391 | 42 | 75.38% | 82.90% | 55.24 |
 | Ridge | 17.151 | 25.672 | +3.662 | 41 | 74.98% | 82.95% | 55.78 |
 | No change | 17.130 | 26.900 | +0.243 | 41 | 75.81% | 82.71% | 55.56 |
 
-The most important failure is **missing pollution spikes**. Boosted trees predicted 200 or below on 153 of 504 days above 200 and raised 161 false alarms at that threshold. Average absolute error on those high days was 39 points and signed error was −19.51. High-day interval coverage fell to 72.62%. The neural network missed 148 high days but produced 174 false alarms. In Visakhapatnam, boosted trees missed 10 of 24 such days versus 7 for persistence. An improvement in average error does not ensure better warnings.
+The most important failure is **missing pollution spikes**. Two-day trend missed 156 of the 504 high days and raised 153 false alarms. On those high days it averaged 39.145 points of absolute error, with a mean signed error of −19.565 and 72.62% coverage. Boosted trees predicted 200 or below on 153 of 504 days above 200 and raised 161 false alarms at that threshold. Average absolute error on those high days was 39 points and signed error was −19.51. High-day interval coverage fell to 72.62%. The neural network missed 148 high days but produced 174 false alarms. In Visakhapatnam, boosted trees missed 10 of 24 such days versus 7 for persistence. An improvement in average error does not ensure better warnings.
 
 Persistence beat the recommended model on MAE in Guwahati, Hyderabad, Kanpur, Kolkata, Lucknow, Mumbai and Patna. City samples range from 220 to 326 test pairs. The measure weights each observed pair equally, not each city or resident equally.
 
-The average gain over persistence was 0.557 points. A paired circular block bootstrap with 4,000 draws of 14-day blocks, keeping all city observations together on each date, gave an approximate 95% interval of 0.377 to 0.748 points. The interval describes sampling variation within this period only. [Seven- and 28-day sensitivity checks](uncertainty.json) are included. [Full machine-readable results](../public/scores.json) include month and city summaries.
+The average gain over persistence was 0.658 points for Two-day trend. A paired circular block bootstrap with 4,000 draws of 14-day blocks, keeping all city observations together on each date, gave an approximate 95% interval of 0.422 to 0.889 points. The interval describes sampling variation within this period only. [Seven- and 28-day sensitivity checks](uncertainty.json) are included. [Full machine-readable results](../public/scores.json) include month and city summaries.
 
 ## Operation and monitoring
 

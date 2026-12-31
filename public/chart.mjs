@@ -1,5 +1,6 @@
 import { shift } from './engine.mjs';
-export const short = day => new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(day));
+const formatter=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+export const short = day => formatter.format(new Date(day));
 const svgNS='http://www.w3.org/2000/svg';
 function add(parent,tag,attrs,text) {
   const el=document.createElementNS(svgNS,tag);

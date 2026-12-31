@@ -1,5 +1,5 @@
 // Shared numeric inference for the browser, the optional API and the tests.
-export const names = {boost:'Boosted trees',net:'Neural network',ridge:'Ridge regression',same:'No change'};
+export const names = {trend:'Two-day trend',boost:'Boosted trees',net:'Neural network',ridge:'Ridge regression',same:'No change'};
 export const bands = ['Good','Satisfactory','Moderate','Poor','Very poor','Severe'];
 export const band = n => [50,100,200,300,400].filter(c => n>c).length;
 export function shift(day, delta=1) {
@@ -11,14 +11,21 @@ export function latest(now=Date.now()) {
 }
 export function validate(data, args, now=Date.now()) {
   if (!args || typeof args!=='object' || Array.isArray(args) ||
-      Object.keys(args).some(k=>!['city','date','aqi','model'].includes(k))) throw Error('Expected city, date, aqi and model only.');
+      Object.keys(args).some(k=>!['city','date','aqi','model','prior'].includes(k))) throw Error('Expected city, date, aqi, optional prior and model only.');
   const {city,date,aqi,model=data.default}=args;
   if (!data.cities.includes(city)) throw Error('Choose one of the supported cities.');
   if (typeof model!=='string'||!Object.hasOwn(names,model)) throw Error('Choose a listed model.');
   if (typeof date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||
       shift(date,0)!==date || date<'2025-12-31' || date>latest(now))
     throw Error('Use a real bulletin date from 31 Dec 2025 through the latest 4 pm in India.');
+  if (args.prior!==undefined && (!Number.isInteger(args.prior)||args.prior<0||args.prior>500))
+    throw Error('For the previous day, enter a whole AQI from 0 to 500 or leave it blank.');
   if (!Number.isInteger(aqi) || aqi<0 || aqi>500) throw Error('Enter a whole AQI number from 0 to 500.');
+}
+export function previous(data,archive,city,date){
+  if(date==='2025-12-31')return data.warmup[city];
+  const yesterday=shift(date,-1);
+  return archive[city].find(row=>row[0]===yesterday)?.[1];
 }
 function features(data,i,date,aqi) {
   const target=new Date(shift(date)+'T00:00:00Z');
@@ -56,14 +63,18 @@ export function predict(data,args,now=Date.now()) {
   const {city,date,aqi,model=data.default}=args;
   const i=data.cities.indexOf(city);
   const x=features(data,i,date,aqi);
-  const estimate=Math.max(0,Math.min(500,Math.round(aqi+50*residual(data.models,model,x))));
-  const radius=Math.ceil(data.radii[model][i]*Math.sqrt(aqi+10));
+  const prior=args.prior;
+  const usedModel=model==='trend'&&prior===undefined?'boost':model;
+  if(usedModel==='trend')x.push(...[(prior-100)/100,(aqi-prior)/100,(aqi-prior)/(aqi+prior+10),
+    Math.abs(aqi-prior)/100].map(n=>Math.round(n*1e9)/1e9));
+  const estimate=Math.max(0,Math.min(500,Math.round(aqi+50*residual(data.models,usedModel,x))));
+  const radius=Math.ceil(data.radii[usedModel][i]*Math.sqrt(aqi+10));
   const [min,max,,counts]=data.support[city];
   const bin=Math.floor(aqi/10);
   const count=counts.slice(Math.max(0,bin-1),bin+2).reduce((s,v)=>s+v,0);
   const limited=aqi<min||aqi>max||count<20;
   if (!Number.isFinite(estimate+radius)) throw Error('Model is unavailable.');
-  return {city,date,aqi,model,target:shift(date),estimate,category:bands[band(estimate)],
+  return {city,date,aqi,prior,model,usedModel,target:shift(date),estimate,category:bands[band(estimate)],
     low:Math.max(0,estimate-radius),high:Math.min(500,estimate+radius),limited,
     seasonalMedian:data.climate[i][Number(date.slice(5,7))-1],nearby:count};
 }

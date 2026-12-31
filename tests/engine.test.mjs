@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {latest,shift,band,validate,predict,names} from '../public/engine.mjs';
+import {latest,shift,band,validate,predict,names,previous} from '../public/engine.mjs';
 import data from '../public/model.json' with {type:'json'};
 import days from '../public/replay.json' with {type:'json'};
 import scores from '../public/scores.json' with {type:'json'};
@@ -32,7 +32,7 @@ test('reproduces held-out MAE, band match, coverage and misses across every city
   for(const city of data.cities){
    let cityError=0;
    for(const [date,aqi,y] of days[city]){
-    const r=predict(data,{date,city,aqi,model},now);
+    const r=predict(data,{date,city,aqi,prior:previous(data,days,city,date),model},now);
     n++;err+=Math.abs(r.estimate-y);cityError+=Math.abs(r.estimate-y);
     covered+=Number(r.low<=y && y<=r.high);match+=Number(band(r.estimate)===band(y));missed+=Number(y>200 && r.estimate<=200);
    }
@@ -54,4 +54,15 @@ test('API validation, content types, size and inference',()=>{
  // Production wall clocks may be earlier than the archive snapshot in some CI environments.
  const result=request({...demo,date:'2025-12-31'});
  assert.equal(result.code,200);assert.equal(result.data.estimate,predict(data,{...demo,date:'2025-12-31'},now).estimate);
+});
+test('previous-day trend requires adjacent history and never invents a reading',()=>{
+ const prior=previous(data,days,demo.city,demo.date);
+ assert.equal(prior,38);
+ const r=predict(data,{...demo,prior},now);
+ assert.deepEqual([r.estimate,r.low,r.high,r.usedModel],[102,68,136,'trend']);
+ const fallback=predict(data,demo,now);
+ assert.deepEqual([fallback.estimate,fallback.low,fallback.high,fallback.usedModel],[98,64,132,'boost']);
+ assert.equal(previous(data,{[demo.city]:[['2026-11-19',42,38]]},demo.city,demo.date),undefined);
+ for(const prior of [null,-1,501,NaN,'38',8.8])assert.throws(()=>predict(data,{...demo,prior},now));
+ assert.equal(predict(data,{...demo,prior:0},now).usedModel,'trend');
 });

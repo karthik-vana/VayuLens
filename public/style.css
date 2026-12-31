@@ -10,7 +10,7 @@ button,a,select,input{transition:background .18s,color .18s,box-shadow .18s,tran
 button:hover{color:var(--deep)}
 button:active{transform:translateY(1px)}
 :focus-visible{outline:3px solid #ad4a0b;outline-offset:4px}
-svg:not(.chart,.marker){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg:not(.chart,.marker,#map){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .skip,.sr{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
 .skip:focus{clip-path:none;height:auto;width:auto;z-index:10;background:white;padding:15px}
 .wrap{width:min(1160px,89%);margin:auto}
@@ -28,7 +28,7 @@ nav a[aria-current]::after{content:'';height:3px;background:var(--sea);position:
 .official:hover,.mini:hover,.switch button:hover{background:#eaf5f1}
 .official svg{width:16px!important;height:16px!important}
 #boot{padding:48px 0;min-height:50vh}
-.scene{position:relative;overflow:hidden;background:#caeaf4 url(/coast.webp) center 52%/cover no-repeat}
+.scene{position:relative;overflow:hidden;background:#eef5ee}
 .hero{padding:43px 0 85px;width:max-content;max-width:100%}
 .meta{gap:15px;flex-wrap:wrap;color:#234651;font-size:14px;font-weight:550}
 #modeBadge{background:#ffffffa8;min-height:30px;border-radius:30px;gap:6px;padding:5px 12px;color:#194850;font-size:12px;font-weight:bold;letter-spacing:.1px}
@@ -120,8 +120,6 @@ summary{font-size:16px;font-weight:600;line-height:1.55;color:var(--deep);min-he
 .month[aria-pressed=true] .lid{background:#fbb97f}
 .month[aria-pressed=true] .side{background:#853a10}
 #monthNote{padding:12px;background:#f2f7f7;border-radius:10px}
-.scene .gulls{position:absolute;right:18%;top:21%;width:85px!important;height:38px!important;color:#27444b;opacity:.8;animation:glide 4.5s ease-out both}
-@keyframes glide{from{transform:translate3d(80px,-14px,0);opacity:0}to{transform:translate3d(0,0,0);opacity:.8}}
 @media(max-width:940px){.scene .gulls{display:none}}
 @media(prefers-reduced-motion:reduce){.month:hover .block,.month:focus-visible .block{transform:rotateX(-15deg) rotateY(-23deg)}}
 .about{margin-top:24px}
@@ -146,7 +144,6 @@ dialog button{margin-top:20px;width:100%}
  .wrap{width:91%}.bar{flex-wrap:wrap;gap:0;padding-top:10px}.brand{font-size:22px}.brand img{width:37px}.official{font-size:13px;min-height:38px;padding:7px 12px}
  nav{order:3;width:100%;justify-content:space-between;height:47px;gap:12px}nav a{font-size:14px}
  .scene{position:relative;background:linear-gradient(#bee4f6,#e6f3f6 45%,#f4eee1 70%);isolation:isolate}
- .scene::before{content:"";position:absolute;inset:auto 0 0;height:260px;z-index:-1;background:linear-gradient(#e4f2f6 0%,#e4f2f692 19%,transparent 49%),url(/coast.webp) right 57%/cover}
  .hero{padding:24px 0 174px;width:100%}h1{font-size:clamp(40px,9.6vw,56px);margin:16px 0 3px}h1.long{font-size:clamp(27px,8vw,46px)}
  #estimate{font-size:76px}.status{font-size:15px;padding:9px 13px}.readout{gap:9px}.unit{font-size:15px;margin:0 6px 10px 0}
  .meta{font-size:12px;gap:9px}#modeBadge{font-size:11px;min-height:27px;padding:5px 9px}.range{margin:8px 0;font-size:15px}.spectrum{width:315px}
@@ -158,5 +155,120 @@ dialog button{margin-top:20px;width:100%}
  .about{margin-top:16px}#months{gap:4px;grid-template-columns:repeat(6,1fr);row-gap:18px}.month{font-size:12px}
  footer{font-size:12px}.caption,#legend{font-size:12px}#legend{gap:10px}.mini{min-height:40px}
 }
-@media(max-width:420px){.fields{grid-template-columns:.92fr 1.08fr}.fields label:first-child{grid-column:1/-1}.fields label:nth-last-child(2){grid-column:1/-1}.meta{font-size:11px}.spectrum{width:95%}.hero{padding-bottom:159px}.scene::before{height:234px}.status{font-size:13px;padding:9px;gap:5px}#estimate{font-size:65px}.unit{font-size:14px}.readout{gap:6px}.card{padding:18px 15px}.row{gap:6px}.switch{margin-top:8px}#months{gap:3px;row-gap:12px}.stat{font-size:14px}.stat small{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Illustrated city views */
+.scene{isolation:isolate;background:linear-gradient(113deg,#edf6ed 8%,#faf2db 56%,#e2edde)}
+.hero{position:relative;padding-block:34px 72px}
+.vista{margin:0;position:absolute;inset:0 0 0 35%;z-index:-1}
+.vista img{width:100%;height:100%;object-fit:cover;object-position:58% 48%;mask-image:linear-gradient(to right,transparent,#0002 7%,#000 35%)}
+.vista figcaption{position:absolute;right:max(5.5%,(100vw - 1160px)/2);bottom:64px;font-size:12px;color:#fff;background:#102f3ae6;line-height:1.5;padding:6px 12px;border-radius:22px}
+.toMap{display:inline-flex;gap:8px;align-items:center;margin-top:17px;color:#064f54;font-size:14px;font-weight:650;text-decoration:none;min-height:29px}
+.toMap:hover{text-decoration:underline}
+.toMap span{font-size:18px;line-height:1}
+.toMap svg{width:17px!important}
+#priorBox{margin-top:16px;display:flex;align-items:end;gap:16px;flex-wrap:wrap}
+#priorBox label{width:min(100%,260px)}
+#priorBox span{padding-block:10px}
+.atlas{margin-top:24px;padding:30px}
+.eyebrow{color:#11635d;font-size:12px;text-transform:uppercase;letter-spacing:1.5px;font-weight:bold;margin-bottom:6px}
+.atlas h2,.about h2{font:500 clamp(30px,3vw,43px)/1.15 Georgia,serif;letter-spacing:-1.4px}
+.atlasGrid{display:grid;grid-template-columns:1fr 1.03fr;gap:32px;margin-top:24px}
+.geography,.explorer,.postcard>div{min-width:0}
+.mapBox{position:relative;background:radial-gradient(ellipse at center,#f5fbf8,#e4f1f0);border:1px solid #d6e7e5;border-radius:17px;padding:14px 15px 38px}
+#map{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 3px 2px #25474012)}
+#map path{fill:#b5d7cc;stroke:#467770;stroke-width:1.25;cursor:pointer;transition:fill .2s}
+#map .picked{fill:#087572;stroke:#084c51;stroke-width:2}
+#map path:hover{fill:#67b9a9}
+.cityDot{fill:#103e50;stroke:#fff;stroke-width:1.7;cursor:pointer}
+.cityDot:hover{stroke-width:4;fill:#c24e00}
+.selectedPoint{pointer-events:none;fill:#c35414;stroke:#fff;stroke-width:2}
+.selectedPoint circle:last-child{fill:white;stroke:none}
+#mapLabel{position:absolute;top:22px;right:16px;max-width:44%;text-align:right;font-weight:650;font-size:14px;line-height:1.35;color:#0b4f51;pointer-events:none}
+.compass{position:absolute;left:22px;top:22px;font:18px/1.2 Georgia,serif;text-align:center;color:#36535b}
+.mapKey{position:absolute;bottom:15px;left:0;right:0;display:flex;justify-content:center;gap:14px;font-size:12px;flex-wrap:wrap;color:#2c4c55}
+.mapKey span::before{display:inline-block;content:'';width:9px;height:9px;border-radius:2px;background:#087572;margin-right:5px}
+.mapKey span:nth-child(2)::before{background:#103e50;border-radius:50%}
+.mapKey span:last-child::before{background:#b74a10;border-radius:50%}
+.geography .caption{margin-top:11px}
+.pickers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pickers select{padding-left:12px}
+.postcard{display:flex;gap:19px;align-items:center;margin:18px 0 20px;background:#f6f5eb;border-radius:14px;overflow:hidden;padding-right:14px}
+.postcard img{display:block;width:32%;height:auto;aspect-ratio:4/3;align-self:stretch;object-fit:cover}
+.postcard h3{margin:0 0 6px;letter-spacing:-.4px;line-height:1.08;font:500 clamp(24px,2.2vw,32px)/1.08 Georgia,serif}
+.postcard>div{padding:12px 0}
+#stateLandmark{font-size:13px;color:#476062;line-height:1.4}
+#airTitle{margin:0;font-size:18px;letter-spacing:-.45px}
+#asof{margin-top:5px}
+#readings{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:16px 0}
+#readings div{background:#f0f6f5;border-radius:10px;padding:11px 8px}
+dt,dd small{font-size:12px;color:#405e62;font-weight:500}
+dd{margin:6px 0 0;font-weight:650;font-size:22px;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+dd small{display:block;margin-top:3px;letter-spacing:0}
+#skyline{display:flex;height:60px;align-items:flex-end;gap:3px;margin:12px 0 0}
+#skyline i{flex:1;background:#72b6a8;border-radius:4px 4px 1px 1px;transition:height .25s;cursor:pointer}
+#skyline i.on,#skyline i:hover{background:#08575a}
+#hourLabel{position:absolute;clip-path:inset(50%)}
+#hour{accent-color:var(--deep);min-height:32px;margin:0;cursor:ew-resize;padding:0}
+#hourValue{display:block;font-size:14px;font-weight:650;color:#074e53}
+#window,#mapNote{margin-top:7px}
+#mapNote{margin-top:15px;padding-top:12px;border-top:1px solid var(--border)}
+#openCity{margin-top:10px;width:100%;padding:10px}
+.sources{border-top:1px solid var(--border);margin-top:23px;padding-top:16px}
+.about summary{padding:4px 0}
+.about li{margin-top:8px}
+.about h3{margin-bottom:8px}
+.about a,.sources a{font-weight:550}
+@media(max-width:1120px){
+ .atlasGrid{gap:22px;grid-template-columns:1fr 1.12fr}
+ .vista{left:39%}.atlas{padding:22px}
+ #readings{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #readings div{grid-column:span 2}
+ #readings div:nth-child(-n+2){grid-column:span 3}
+ dd small{display:inline;margin-left:4px}
+ .postcard{gap:12px}
+}
+@media(max-width:900px){
+ .atlasGrid{grid-template-columns:minmax(0,1fr)}
+ .geography{max-width:550px;width:100%;margin:auto}
+ .bar{gap:9px}nav{gap:13px}
+ .vista{left:45%}.vista img{mask-image:linear-gradient(to right,transparent,#000 29%)}
+ .postcard img{max-width:170px}
+}
+@media(max-width:720px){
+ .hero{padding:23px 0 16px}.scene{display:flex;flex-direction:column;background:linear-gradient(135deg,#e6f5ef,#fff1d5)}
+ .vista{order:2;position:relative;inset:auto;aspect-ratio:2.25;width:100%;z-index:0}
+ .vista img{position:absolute;inset:0;mask-image:none}
+ .vista figcaption{bottom:14px;right:4%;font-size:11px}
+ .toMap{margin-top:9px;font-size:13px}
+ .content{margin-top:15px}.atlas{margin-top:16px;padding:18px 15px}
+ .bar{gap:0}nav{gap:6px}nav a{font-size:13px}
+ .atlasGrid{gap:16px;margin-top:16px}
+ .postcard{margin:14px 0}
+ .postcard h3{font-size:23px}
+ #stateLandmark{font-size:12px}
+ #priorBox{gap:0}#priorBox label{width:100%}
+ .mapBox{padding:9px 9px 38px}
+ #mapLabel{font-size:12px;right:9px;top:12px}
+ .mapKey{gap:8px;font-size:11px}
+ #syncCity{margin-top:6px}
+ .pickers label{align-self:end}
+ .eyebrow{font-size:11px;letter-spacing:.9px}
+}
+@media(max-width:420px){
+ .mapKey{font-size:10px;gap:6px}.mapKey span::before{margin-right:3px;width:7px;height:7px}
+ .postcard{display:block;padding:0}.postcard img{width:100%;max-width:none;aspect-ratio:1.84;object-position:50% 50%}
+ .postcard>div{padding:15px}
+ .pickers{grid-template-columns:minmax(0,1fr)}
+ #readings div{padding:9px 6px}dt{font-size:11px}dd{font-size:19px}
+ #hourValue{font-size:13px}
+}
+
+#flipArt{margin-top:5px;min-height:29px;text-decoration:underline;text-underline-offset:3px}
+#hourTicks{display:flex;justify-content:space-between;color:#405e62;font-size:12px;font-variant-numeric:tabular-nums;margin-top:6px}
+#skyline i{background:#41877f}
+#skyline i.on{background:#084c51;outline:2px solid #084c51;outline-offset:1px}
+#stateName,#airTitle,#openCity{overflow-wrap:anywhere}
+.postcard img{min-width:0}
+@media(min-width:421px){.postcard img{height:100%;min-height:141px;object-fit:cover}}
+@media(max-width:420px){.postcard img{aspect-ratio:1.6}}

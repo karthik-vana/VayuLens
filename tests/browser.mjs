@@ -1,4 +1,4 @@
-// This suite runs at build time. It checks only HawaCast with public fixtures.
+// This suite runs at build time. It checks only VayuLens with public fixtures.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { writeFile, mkdir } from 'node:fs/promises';
@@ -19,7 +19,7 @@ const browser=await pw.launch(config);
 const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
 page.setDefaultTimeout(16000);
 const errors=[],qa={browser:browser.version(),layouts:[],violations:[],base:server?'build':'hosted'};
-page.on('pageerror',e=>errors.push(e.message));
+page.on('pageerror',e=>{errors.push(e.message);console.error(e.message,e.stack);});
 const $=s=>page.locator('#'+s);
 const val=s=>$(s).innerText();
 async function audit(id){
@@ -35,141 +35,165 @@ async function layout(width,height,name) {
  await page.waitForTimeout(80);
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
  assert.ok(overflow<=1,'overflow: '+width+' by '+overflow);
+ const clear=await page.evaluate(()=>{
+   const top=document.querySelector('.weather').getBoundingClientRect().top;
+   return ['weatherAt','landmark'].every(id=>document.getElementById(id).getBoundingClientRect().bottom<=top);
+ });
+ assert.ok(clear,'Weather row overlaps a caption at '+width);
  qa.layouts.push([width,height]);
  if(name) await page.screenshot({path:out+'/'+name+'.jpg',type:'jpeg',quality:84,animations:'disabled'});
 }
+const tabs=['today','week','india','predict','models','about'];
+const click=async id=>$(id).click();
+async function go(id){
+ await page.locator('nav a[href="#'+id+'"]').click();
+ await $(id).waitFor({state:'visible'});
+ await page.locator('nav [aria-current][href="#'+id+'"]').waitFor();
+ assert.equal(await page.locator('main section:visible').count(),1);
+ assert.ok(await page.evaluate(()=>window.scrollY<2),id+' did not start at the top');
+}
+const close=async()=>page.keyboard.press('Escape');
+const checkWidth=async tab=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),tab+' overflow');
 try{
  const response=await page.goto(base,{waitUntil:'networkidle'});
  assert.equal(response.status(),200);
- await $('ready').waitFor({state:'visible'});
- assert.equal(await val('estimate'),'102');assert.equal(await val('interval'),'68–136');
- assert.equal(await page.locator('nav a').count(),4);
+ await $('today').waitFor();
+ assert.equal(await page.locator('nav a').count(),6);
+ assert.equal(await val('place'),'Visakhapatnam');
  qa.domContentLoaded=await page.evaluate(()=>Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd));
  qa.initialArt=await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/art/')).length);
- assert.ok(qa.initialArt<=2);
- await layout(1440,1000,'desktop');
- await layout(1024,800);
- await layout(768,1024);
- await layout(390,844,'mobile');
- await layout(320,720);
- await layout(844,390);
- await layout(1280,900);
- await page.locator('nav [href="#india"]').click();
- await page.locator('#map path').first().waitFor({state:'attached'});
- assert.equal(await page.locator('#map path').count(),36);
- assert.equal(await page.locator('#map .cityDot').count(),24);
- await $('stateArt').evaluate(img=>img.decode());
- assert.equal(await $('point').inputValue(),'Visakhapatnam');
- qa.air=await val('asof');
+ assert.equal(qa.initialArt,1);
+ assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/model.json|replay.json|india.json/.test(r.name)).length),0);
+ await page.evaluate(await (await import('node:fs/promises')).readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8'));
+ await layout(1440,1000,'desktop');await audit('today');
+ for(const [w,h] of [[1024,800],[768,1024],[390,844],[320,720],[844,390],[1280,900]])await layout(w,h,w===390?'mobile':null);
+ await click('explainPM');await audit('help');await close();
+ qa.air=await val('freshness');
  if(!server){
-   const live=await page.request.get(base+'/api/air');
-   assert.equal(live.status(),200);
-   const locations=Object.values((await live.json()).locations);
-   qa.coverage={air:locations.filter(s=>s.air?.hourly?.length===24).length,weather:locations.filter(s=>s.weather).length};
-   assert.ok(qa.coverage.air>0&&qa.coverage.weather>0);
+   const res=await page.request.get(base+'/api/air');
+   assert.equal(res.status(),200);
+   const rows=Object.values((await res.json()).locations);
+   qa.coverage={air:rows.filter(r=>r.air?.hourly?.length===24).length,
+     weather:rows.filter(r=>Object.keys(r.weather?.days??{}).length===7).length,
+     completeDays:rows.map(r=>Object.values(r.air?.days??{}).filter(v=>v.every(Number.isFinite)).length)};
+   assert.ok(qa.coverage.air&&qa.coverage.weather);
  }
- await $('india').screenshot({path:out+'/atlas.jpg',type:'jpeg',quality:82,animations:'disabled'});
- if(await $('outlook').isVisible()){
-   await $('pm10').click();await $('hour').press('End');assert.match(await val('hourValue'),/PM10/);
-   await $('pm25').click();await $('hour').press('Home');assert.match(await val('hourValue'),/PM2.5/);
- }else assert.ok(server&&/unavailable|No recent data/.test(qa.air),'Missing live data '+qa.air);
- await $('refresh').click();
- // Preload only in the test runner, after capturing the actual page and resource budget.
- await page.evaluate(async()=>{await Promise.all(['s','c'].flatMap((p,k)=>Array.from({length:k?48:36},async(_,i)=>{
-   const img=new Image();img.src='/art/'+p+i+'.webp';await img.decode();
- })));});
- for(const region of regions){
-   await $('region').selectOption(String(region.id));
-   assert.equal(await val('stateName'),region.name);
-   assert.equal(await $('point').inputValue(),region.city);
-   assert.equal(await $('stateArt').getAttribute('src'),'/art/s'+region.id+'.webp');
-   assert.equal(await $('openCity').isVisible(),data.cities.includes(region.city));
-   await $('flipArt').click();
-   const point=points.find(p=>p.name===region.city);
-   assert.equal(await $('stateArt').getAttribute('src'),'/art/c'+point.id+'.webp');
-   assert.equal(await val('stateName'),region.city);
-   await $('flipArt').click();
-   assert.equal(await val('stateName'),region.name);
+ if(await $('hours').isVisible()){
+   await click('pm10');assert.match(await val('lowLabel'),/PM10/);
+   await $('hour').press('End');assert.ok(+await $('hour').inputValue()>=20);
+   await click('pm25');await $('hour').press('Home');
+   if(await $('lowest').isVisible())await click('lowest');
+   assert.match(await val('hourValue'),/IST/);
+ }else assert.ok(server,'Hourly feed missing on public deployment');
+ console.log('Today checked');await click('refresh');
+ await click('location');await $('search').fill('not a city');
+ assert.match(await val('suggestions'),/No match/);
+ await $('search').fill('bombay');await $('search').press('Enter');
+ assert.equal(await val('place'),'Mumbai');assert.ok(await $('picker').isHidden());
+ await click('location');await $('search').fill('vizag');await $('search').press('Enter');
+ assert.equal(await val('place'),'Visakhapatnam');
+ await go('week');
+ assert.equal(await page.locator('#days button').count(),7);
+ for(let i=0;i<7;i++){
+  await page.locator('#days button').nth(i).click();
+  assert.equal(await page.locator('#days [aria-pressed=true]').count(),1);
  }
- qa.regions=regions.length;qa.referencePoints=points.length;
+ await click('weekRefresh');await click('whyGap');await close();await audit('week');
+ console.log('Week checked');await go('india');
+ await page.locator('#map path.territory').first().waitFor({state:'attached'});
+ assert.equal(await page.locator('#map path.territory').count(),36);
+ assert.equal(await page.locator('#map .mapName:visible').count(),36);
+ await $('stateArt').evaluate(img=>img.decode());
+ await $('india').screenshot({path:out+'/atlas.jpg',type:'jpeg',quality:82});
+ await audit('india');await click('cityLayer');
+ assert.equal(await page.locator('#map .mapName:visible').count(),48);
+ await page.locator('[data-name="Mumbai"] text').dispatchEvent('click');
+ assert.equal(await $('point').inputValue(),'Mumbai');
+ await click('zoomin');await click('zoomout');await click('zoomin');await click('reset');
+ await click('states');
  await page.locator('#map [data-region="20"]').dispatchEvent('click');
  assert.equal(await val('stateName'),'Rajasthan');
- await page.locator('#map [data-city="Mumbai"]').click();
- assert.equal(await $('point').inputValue(),'Mumbai');
- await $('point').selectOption('Pune');await $('openCity').click();assert.equal(await val('place'),'Pune');
- await $('region').selectOption('24');await $('syncCity').click();assert.equal(await $('point').inputValue(),'Pune');
- await $('city').selectOption('Visakhapatnam');
- await $('rangeHelp').click();assert.ok(await $('info').isVisible());await $('info').locator('button').click();
- await $('reveal').click();assert.match(await val('outcome'),/89/);await $('reveal').click();
- await $('archive').selectOption('2026-11-20');
- assert.equal(await $('aqi').inputValue(),'38');
- await $('reveal').click();assert.match(await val('outcome'),/93/);
- for (const city of data.cities){
-   await $('city').selectOption(city);
-   assert.equal(await val('place'),city);
-   assert.equal(await $('point').inputValue(),city);
-   assert.equal(await $('cityArt').getAttribute('src'),'/art/c'+cities.find(c=>c.name===city).id+'.webp');
-   await $('cityArt').evaluate(img=>img.decode());
+ await page.evaluate(async()=>Promise.all(['s','c'].flatMap((p,k)=>Array.from({length:k?48:36},async(_,i)=>{
+  const img=new Image();img.src='/art/'+p+i+'.webp';await img.decode();
+ }))));
+ for(const region of regions){
+  await $('region').selectOption(String(region.id));
+  assert.equal(await $('point').inputValue(),region.city);
+  assert.equal(await val('stateName'),region.name);
+  assert.equal(await $('stateArt').getAttribute('src'),'/art/s'+region.id+'.webp');
+  await $('flipArt').evaluate(e=>e.click());
+  assert.equal(await val('stateName'),region.city);
+  for(const p of points.filter(p=>p.region===region.id)){
+    await $('point').selectOption(p.name);
+    assert.equal(await val('airTitle'),p.name);
+    assert.equal(await $('stateArt').getAttribute('src'),'/art/c'+p.id+'.webp');
+  }
  }
+ console.log('Map checked');qa.regions=regions.length;qa.referencePoints=points.length;
+ await click('syncCity');assert.equal(await $('point').inputValue(),'Visakhapatnam');
+ await $('region').selectOption('24');await click('openWeek');await $('week').waitFor();
+ assert.match(await val('weekCity'),/Agartala/i);
+ await go('predict');await $('unsupported').waitFor();
+ assert.ok(await $('submit').isDisabled());
+ await go('india');await $('region').selectOption('0');await $('point').selectOption('Visakhapatnam');
+ await click('openCity');await $('today').waitFor();assert.equal(await val('place'),'Visakhapatnam');
+ await go('predict');await click('example');await $('result').waitFor();
+ assert.equal(await val('estimate'),'102');assert.equal(await val('interval'),'68–136');
+ await click('rangeHelp');await close();
+ await click('reveal');assert.match(await val('outcome'),/89/);
+ await $('archive').selectOption('2026-11-20');assert.equal(await $('aqi').inputValue(),'38');
+ await click('reveal');assert.match(await val('outcome'),/93/);
+ for(const city of data.cities){
+  await $('city').selectOption(city);
+  assert.equal(await val('answerCity'),city);
+  assert.equal(await $('predictionArt').getAttribute('src'),'/art/c'+cities.find(p=>p.name===city).id+'.webp');
+ }
+ console.log('Forecast cities checked');qa.cities=data.cities.length;
  await $('city').selectOption('Hyderabad');
- qa.cities=data.cities.length;
- for (const model of ['trend','boost','net','ridge','same']){
+ for(const model of ['trend','season','boost','net','ridge','same']){
    await $('model').selectOption(model);
    const aqi=Number(await $('aqi').inputValue()),date=await $('archive').inputValue();
    assert.equal(+await val('estimate'),predict(data,{city:'Hyderabad',aqi,date,prior:previous(data,archive,'Hyderabad',date),model},Date.UTC(2026,11,1)).estimate);
  }
- await page.locator('a[href="#models"]').first().click();
- await $('local').click();assert.match(await val('scope'),/Hyderabad/);await $('all').click();
- await $('errors').locator('summary').click();assert.equal(await page.locator('.month').count(),11);
- await page.locator('.month').last().click();assert.match(await val('monthNote'),/Nov 2026/);
- await page.getByRole('button',{name:'Use Boosted trees'}).click();
- await page.locator('button[type=submit]').click();
+ await $('result').locator('summary').click();await audit('example');
+ await go('models');await click('local');assert.match(await val('scope'),/Hyderabad/);await click('all');
+ await click('metrics');await close();
+ for(const entry of await page.locator('#models summary').all())await entry.click();
+ await page.locator('.month').last().click();assert.match(await val('monthNote'),/Nov 2026/);await audit('models');
+ await page.getByRole('button',{name:'Use Boosted trees'}).click();await $('predict').waitFor();
+ await click('manual');await click('sample');await $('result').waitFor();await click('manual');
  for(const invalid of ['','-3','501','8.5','1e2','abc']){
-   await $('aqi').fill(invalid);await page.locator('button[type=submit]').click();
-   assert.match(await val('error'),/whole AQI/);
+   await $('aqi').fill(invalid);await click('submit');assert.match(await val('error'),/whole AQI/);
  }
- await $('date').fill('2025-10-10');await $('aqi').fill('82');await page.locator('button[type=submit]').click();
- assert.match(await val('error'),/date/);
- await $('date').fill('2025-12-31');await $('aqi').fill('82');await page.locator('button[type=submit]').click();
- assert.equal(await val('modeText'),'Your reading');assert.ok(await $('reveal').isHidden());
+ await $('date').fill('2025-10-10');await $('aqi').fill('82');await click('submit');assert.match(await val('error'),/date/);
+ await $('date').fill('2025-12-31');await click('submit');assert.ok(await $('reveal').isHidden());
  await $('model').selectOption('trend');assert.match(await val('warning'),/Boosted trees/);
- await $('prior').fill('501');await page.locator('button[type=submit]').click();
- assert.match(await val('error'),/previous/);
- await $('prior').fill('54');await page.locator('button[type=submit]').click();
- assert.match(await val('why'),/54/);
- const event=page.waitForEvent('download');await $('save').click();assert.match((await event).suggestedFilename(),/Hyderabad-2026-01-01.csv/);
- await $('back').click();assert.equal(await val('modeText'),'Historical replay');
- await page.locator('nav a[href="#about"]').click();
- for (const entry of await page.locator('#about summary').all())await entry.click();
- await page.locator('footer a').click();await page.locator('nav a').first().click();
- const api=await page.request.post(base+'/api/forecast',{data:{city:'Delhi',date:'2025-12-31',aqi:120}});
- assert.equal(api.status(),200);
- assert.equal((await api.json()).estimate,predict(data,{city:'Delhi',date:'2025-12-31',aqi:120}).estimate);
- const invalid=await page.request.post(base+'/api/forecast',{data:{city:'Delhi',date:'2025-12-31',aqi:501}});
- assert.equal(invalid.status(),422);
- assert.equal(await $('estimate').evaluate(e=>getComputedStyle(e).animationName),'none');
- await page.emulateMedia({reducedMotion:'no-preference'});await $('model').selectOption('net');
- await $('estimate').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished));});
- assert.equal(await $('estimate').evaluate(e=>getComputedStyle(e).opacity),'1');
- // Run axe in the test process via DevTools isolated execution, without changing site headers.
- await page.evaluate(await (await import('node:fs/promises')).readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8'));
- await audit('desktop');
- await page.setViewportSize({width:390,height:844});
- await page.locator('.month').first().click();
- await $('rangeHelp').click();await audit('dialog');await page.keyboard.press('Escape');
- await page.locator('button[type=submit]').click();await audit('mobile input');
+ await $('prior').fill('501');await click('submit');assert.match(await val('error'),/previous/);
+ await $('prior').fill('54');await click('submit');
+ const event=page.waitForEvent('download');await click('save');assert.match((await event).suggestedFilename(),/VayuLens-Hyderabad-2026-01-01.csv/);
+ await go('about');await $('topics').locator('summary').first().waitFor();
+ for(const entry of await page.locator('#topics summary').all())await entry.click();
+ await audit('about');
+ for(const [width,height] of [[320,720],[390,844],[768,1024]]){
+   await page.setViewportSize({width,height});
+   for(const tab of tabs){await go(tab);await checkWidth(tab);}
+ }
+ await page.setViewportSize({width:390,height:844});await go('predict');await click('demo');await $('answerDialog').waitFor();
+ await audit('mobile result');await close();await click('manual');await audit('mobile input');
+ await $('aqi').fill('80');await click('submit');await $('answerDialog').waitFor();await close();
+ const request={city:'Delhi',date:'2025-12-31',aqi:120,prior:105,model:'season'};
+ const api=await page.request.post(base+'/api/forecast',{data:request});assert.equal(api.status(),200);
+ const actual=await api.json(),expected=predict(data,request);
+ assert.equal(actual.estimate,expected.estimate);assert.equal(actual.poorAirRisk,expected.poorAirRisk);
+ assert.equal((await page.request.post(base+'/api/forecast',{data:{...request,aqi:501}})).status(),422);
+ await go('today');assert.equal(await $('cityArt').evaluate(e=>getComputedStyle(e).animationName),'none');
+ await page.emulateMedia({reducedMotion:'no-preference'});await go('week');
+ await $('week').evaluate(async e=>{await Promise.all(e.getAnimations().map(a=>a.finished));});
  await page.route('**/api/air',route=>route.fulfill({status:503,json:{error:'Unavailable'}}));
- await page.emulateMedia({reducedMotion:'reduce'});
- await page.reload({waitUntil:'networkidle'});
- await $('india').scrollIntoViewIfNeeded();
- await page.getByText('No recent data.',{exact:false}).waitFor();
- assert.ok(await $('outlook').isHidden());
- assert.equal(await val('estimate'),'102');
- assert.deepEqual(errors,[]);
- console.log('HawaCast QA',JSON.stringify(qa));
- assert.deepEqual(qa.violations,[]);
+ await go('today');await page.reload({waitUntil:'networkidle'});
+ assert.match(await val('freshness'),/No recent/);assert.equal(await val('fine'),'—');
+ await go('predict');await page.locator('#model option').first().waitFor({state:'attached'});await click('demo');await $('answerDialog').waitFor();assert.equal(await val('estimate'),'102');
+ console.log('VayuLens QA',JSON.stringify(qa),JSON.stringify(errors));
+ assert.deepEqual(errors,[]);assert.deepEqual(qa.violations,[]);
  await writeFile(out+'/qa.json',JSON.stringify(qa));
-} finally {
- await browser.close();
- server?.close();
-}
+}finally{await browser.close();server?.close();}

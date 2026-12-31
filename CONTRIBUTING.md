@@ -1,4 +1,4 @@
-# Contributing to HawaCast
+# Contributing to VayuLens
 
 Start with a reproducible problem. For a forecast, include the city, bulletin date, Indian AQI, model and expected behavior. Share only public readings. For a layout issue, include viewport size, browser and a screenshot with private information removed.
 

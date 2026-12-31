@@ -29,5 +29,5 @@ export async function serve(port=0){
 }
 if(import.meta.url===pathToFileURL(process.argv[1]).href){
  const s=await serve(Number(process.env.PORT||4173));
- console.log('HawaCast on http://127.0.0.1:'+s.address().port);
+ console.log('VayuLens on http://127.0.0.1:'+s.address().port);
 }

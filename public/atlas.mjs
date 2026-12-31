@@ -1,176 +1,121 @@
-import {cities,regions,points,xy} from './places.mjs';
-const $=id=>document.getElementById(id);
-const put=(id,text)=>{$(id).textContent=text;};
-const stamp=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-const time=sec=>stamp.format(sec*1000);
-const num=n=>Number.isFinite(n)?String(+n.toFixed(1)):'—';
-const now=()=>Math.floor(Date.now()/1000);
-export const fresh=(at,t)=>Number.isSafeInteger(at)&&at>=t-7200&&at<=t+600;
-export function outlook(air,index,t){
-  return (air?.hourly??[]).map((row,i)=>[air.start+i*3600,row[index]]).filter(([sec])=>sec>t);
-}
-const pollutant=i=>i===0?'PM2.5':'PM10';
-let selected,region,payload,index=0,waiting=false,shapes=[],marker;
-function art(id,key,place){
-  const img=$(id),src='/art/'+key+'.webp';
-  if(img.getAttribute('src')!==src){
-    img.setAttribute('src',src);
-    img.classList.remove('appear');void img.offsetWidth;img.classList.add('appear');
+import {cities,points,regions,xy} from './places.mjs';
+import {$,put,svg,art,pressed,data,num,time} from './ui.mjs';
+export {fresh,outlook} from './ui.mjs';
+
+// Label centre and optional leader coordinates in the same projection as india.json.
+const anchors=[
+ [319,442,242,434],[506,148,498,193],[460,223],[343,239],[312,387,265,339],
+ [76,443,121,447],[64,305],[97,171,158,174],[262,98,183,117],[332,281],
+ [163,454],[100,543,158,549],[204,297],[156,359],[550,267,491,259],[429,260,442,242],
+ [514,320,472,291],[563,228,497,235],[321,340],[77,112,143,131],[107,223],
+ [379,170,389,201],[237,577,207,541],[217,394],[402,281,449,280],[251,223],
+ [294,132,219,151],[425,348,378,303],[485,585,470,518],[80,142,172,140],
+ [40,387,101,350],[248,177,179,183],[52,68,139,79],[179,52],[54,582,98,547],[300,514,229,516]
+];
+const lineBreaks={0:['Andhra','Pradesh'],1:['Arunachal','Pradesh'],10:['Karnataka'],12:['Madhya','Pradesh'],25:['Uttar','Pradesh'],28:['Andaman &','Nicobar Islands'],30:['Dadra & Nagar Haveli','and Daman & Diu'],32:['Jammu &','Kashmir']};
+function cityLabels(){
+ const occupied=[];
+ return points.map(p=>{
+  const [x,y]=xy(p.lat,p.lon),width=p.name.length*7.3+12;
+  let best,cost=Infinity;
+  for(let step=0;step<=18;step++)for(const sign of [1,-1])for(const off of [1,-1,0]){
+    const a=Math.max(-36+width/2,Math.min(637-width/2,x+off*(width/2+5))),b=y+step*sign*17;
+    if(b<13||b>602||(!off&&step===0))continue;
+    const overlap=occupied.some(([cx,cy,w])=>Math.abs(cx-a)<(w+width)/2&&Math.abs(b-cy)<17);
+    const score=step*17+Math.abs(x-a)*.3+(overlap?5000:0);
+    if(score<cost){cost=score;best=[a,b,x,y];}
   }
-  img.alt='Illustration inspired by '+place;
+  occupied.push([...best.slice(0,2),width]);return best;
+ });
 }
-function mark(){
-  if(!marker)return;
-  shapes.forEach((path,i)=>path.classList.toggle('picked',i===region.id));
-  const [x,y]=xy(selected.lat,selected.lon);
-  marker.setAttribute('transform','translate('+x+' '+y+')');
-  put('mapLabel',selected.name);
-}
-function postcard(cityView){
-  const item=cityView?selected:region;
-  art('stateArt',(cityView?'c':'s')+item.id,item.place);
-  put('kind',cityView?'City':region.id<28?'State':'Union territory');
-  put('stateName',item.name);
-  put('stateLandmark',item.place+' · Illustration');
-  put('flipArt',cityView?'View region':'View city');
-  $('flipArt').setAttribute('aria-label',cityView?'View region · '+region.name:'View city · '+selected.name);
-  $('flipArt').onclick=()=>postcard(!cityView);
-}
-function displayRegion(id,city,cityView=false){
-  region=regions[id];
-  $('region').value=String(id);
-  const choices=[...new Set([region.city,...cities.filter(c=>c.region===id).map(c=>c.name)])];
-  $('point').replaceChildren(...choices.map(name=>new Option(name,name)));
-  $('point').value=city??region.city;
-  selected=points.find(c=>c.name===$('point').value);
+export async function initAtlas(start,conditions,open){
+ const map=$('map'),paths=await data('india');
+ if(paths.length!==36)throw Error('Bad map');
+ let point=start,urban=false,zoom=1,cx=303,cy=318,drag;
+ const shapes=[],labels=[],pins=[],layer=svg(map,'g',{}),cityLayer=svg(map,'g',{});
+ const coords=cityLabels();
+ function groupLabel(parent,entry,[x,y,ax,ay],lines,onSelect){
+  const g=svg(parent,'g',{class:'mapName','data-name':entry.name});
+  if(ax!=null){
+   svg(g,'path',{d:'M'+ax+','+ay+'L'+x+','+y,class:'leader'});
+   svg(g,'circle',{cx:ax,cy:ay,r:parent===cityLayer?3.8:2.4});
+  }
+  const txt=svg(g,'text',{x,y});
+  lines.forEach((s,i)=>svg(txt,'tspan',{x,y:y+4+14*(i-(lines.length-1)/2)},s));
+  g.onclick=onSelect;
+  return g;
+ }
+ function choose(p,cityView=false){
+  point=p;const r=regions[p.region];
+  $('region').value=String(r.id);
+  $('point').replaceChildren(...points.filter(c=>c.region===r.id).map(c=>new Option(c.name,c.name)));
+  $('point').value=p.name;
+  const postcard=showCity=>{
+    const item=showCity?p:r;
+    art('stateArt',item,!showCity);
+    put('stateName',item.name);put('stateLandmark',item.place+' · Illustration');
+    put('flipArt',showCity?'View region':'View city');
+    $('flipArt').onclick=()=>postcard(!showCity);
+  };
   postcard(cityView);
-  mark();
-  const name=$('point').value;
-  put('airTitle',name+' · Current estimates');
-  const supported=cities.includes(selected);
-  $('openCity').hidden=!supported;
-  put('openCity','View '+name+' AQI forecast ↑');
-  put('mapNote',supported?'See the separate 4 pm Indian AQI model for this city.':'Hourly estimates only. We have no tested daily AQI model for '+name+'.');
-  render(true);
-}
-export function sync(name){
-  const c=cities.find(c=>c.name===name);
-  art('cityArt','c'+c.id,c.place);
-  put('landmark',c.place+' · Illustration');
-  displayRegion(c.region,c.name);
-}
-function svg(tag,attrs,parent=$('map')){
-  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
-  for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
-  parent.append(e);return e;
-}
-async function loadMap(){
-  try{
-    const response=await fetch('/india.json');
-    if(!response.ok)throw Error();
-    const paths=await response.json();
-    if(paths.length!==regions.length)throw Error();
-    function pick(node,id,city){
-      const label=city??regions[id].name;
-      svg('title',{},node).textContent=label;
-      node.onpointerenter=()=>put('mapLabel',label);
-      node.onpointerleave=()=>put('mapLabel',$('point').value);
-      node.onclick=()=>{
-        displayRegion(id,city,Boolean(city));
-        if(matchMedia('(max-width: 900px)').matches)$('region').scrollIntoView({block:'center'});
-      };
-    }
-    shapes=paths.map((d,id)=>{
-      const p=svg('path',{d,'data-region':id,'fill-rule':'evenodd'});
-      pick(p,id);return p;
-    });
-    for(const c of cities){
-      const [cx,cy]=xy(c.lat,c.lon);
-      const dot=svg('circle',{cx,cy,r:4.7,class:'cityDot','data-city':c.name});
-      pick(dot,c.region,c.name);
-    }
-    marker=svg('g',{class:'selectedPoint'});
-    svg('circle',{r:11},marker);svg('circle',{r:5},marker);
-    mark();
-  }catch{put('mapLabel','Map unavailable. Choose a region from the menu.');}
-}
-function render(reset=false){
-  const t=now(),row=payload?.locations[$('point').value];
-  const air=fresh(row?.air?.at,t)?row.air:null;
-  const w=fresh(row?.weather?.at,t)?row.weather:null;
-  const times=[air?'Particles '+time(air.at):'Particle data unavailable',w?'Weather '+time(w.at):'Weather unavailable'];
-  put('asof',!air&&!w?(waiting?'Checking current estimates…':'No recent data. Try Refresh later.') : times.join(' · ')+' · IST');
-  $('readings').hidden=!air&&!w;
-  for(const [name,v,unit] of [['fine',air?.fine,'µg/m³'],['coarse',air?.coarse,'µg/m³'],['temp',w?.temp,'°C'],['wind',w?.wind,'km/h'],['humidity',w?.humidity,'%']]){
-    const d=$(name);d.textContent=num(v);
-    if(Number.isFinite(v)){const label=document.createElement('small');label.textContent=unit;d.append(label);}
+  for(const [i,s] of shapes.entries()){
+   s.classList.toggle('picked',i===r.id);
+   labels[i].classList.toggle('picked',i===r.id);
   }
-  const hours=outlook(air,index,t);
-  $('outlook').hidden=!hours.length;
-  if(!hours.length)return;
-  const slider=$('hour');
-  slider.max=String(hours.length-1);
-  if(reset)slider.value='0';
-  for(const [k,id] of ['pm25','pm10'].entries())$(id).setAttribute('aria-pressed',String(index===k));
-  const values=hours.map(row=>row[1]).filter(Number.isFinite);
-  const peak=Math.max(1,...values),low=Math.min(...values);
-  const ticks=[0,Math.floor(hours.length/2),hours.length-1];
-  $('hourTicks').replaceChildren(...ticks.map(i=>{
-    const tick=document.createElement('span');
-    tick.textContent=time(hours[i][0]).slice(-5);
-    return tick;
-  }));
-  const bars=$('skyline');
-  bars.replaceChildren(...hours.map(([sec,v],i)=>{
-    const bar=document.createElement('i');
-    bar.style.height=Number.isFinite(v)?Math.max(3,v/peak*100)+'%':'0';
-    bar.title=time(sec)+' · '+num(v)+' µg/m³';
-    bar.onclick=()=>{slider.value=String(i);showHour();};
-    return bar;
-  }));
-  function showHour(){
-    const i=Number(slider.value),[sec,v]=hours[i];
-    for(const [j,bar] of [...bars.children].entries())bar.classList.toggle('on',j===i);
-    const text=time(sec)+' IST · '+pollutant(index)+' '+(v==null?'unavailable':num(v)+' µg/m³');
-    slider.setAttribute('aria-valuetext',text);
-    put('hourValue',text);
+  pins.forEach((g,i)=>g.classList.toggle('picked',i===p.id));
+  put('mapLabel',urban?p.name:r.name);
+  if(zoom>1){[cx,cy]=xy(p.lat,p.lon);frame();}
+  update();
+ }
+ function update(){
+  const {air,weather,waiting}=conditions(point);
+  put('airTitle',point.name);
+  put('pointData',air||weather?'PM2.5  '+num(air?.fine,' µg/m³')+'   ·   '+num(weather?.temp,'°C'):waiting?'Loading estimates…':'Current data unavailable');
+  put('pointHint',(air?'Air · '+time(air.at)+'. ':'')+(cities.includes(point)?'Daily AQI model available.':'Weather and particle estimates only.'));
+ }
+ function regionClick(r){choose(points.find(p=>p.name===r.city));}
+ const base=svg(map,'g',{});map.prepend(base);
+ regions.forEach(r=>{
+  const shape=svg(base,'path',{d:paths[r.id],'data-region':r.id,'fill-rule':'evenodd',class:'territory'});
+  svg(shape,'title',{},r.name);shape.onclick=()=>regionClick(r);shapes.push(shape);
+  labels.push(groupLabel(layer,r,anchors[r.id],lineBreaks[r.id]??[r.name],()=>regionClick(r)));
+ });
+ points.forEach(p=>pins.push(groupLabel(cityLayer,p,coords[p.id],[p.name],()=>choose(p,true))));
+ function show(mode){
+  urban=mode;layer.style.display=urban?'none':'block';cityLayer.style.display=urban?'block':'none';
+  pressed('states',!mode);pressed('cityLayer',mode);choose(point,urban);
+ }
+ function frame(){
+  const w=694/zoom,h=645/zoom;
+  cx=Math.min(650-w/2,Math.max(-44+w/2,cx));cy=Math.min(640-h/2,Math.max(-5+h/2,cy));
+  map.setAttribute('viewBox',[cx-w/2,cy-h/2,w,h].join(' '));
+  map.classList.toggle('zoomed',zoom>1);
+  $('zoomout').disabled=zoom===1;$('zoomin').disabled=zoom>=3;
+ }
+ map.onpointerdown=e=>{
+  if(zoom>1)drag={x:e.clientX,y:e.clientY,cx,cy,active:false};
+ };
+ map.onpointermove=e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.hypot(dx,dy)>5){
+   if(!drag.active)map.setPointerCapture(e.pointerId);
+   drag.active=true;
+   const k=1/(map.getScreenCTM()?.a||1);
+   cx=drag.cx-dx*k;cy=drag.cy-dy*k;frame();
   }
-  slider.oninput=showHour;showHour();
-  put('window',values.length===hours.length?'Lowest '+pollutant(index)+' estimate in the next '+hours.length+' hours is '+num(low)+' µg/m³ at '+time(hours.find(row=>row[1]===low)[0])+' IST. Local conditions may differ.':'Some hours are missing. Gaps are unknown values.');
-}
-let attempt=0;
-async function refresh(){
-  if(waiting)return;
-  waiting=true;attempt=now();
-  $('refresh').disabled=true;put('refresh','Checking…');render();
-  try{
-    const response=await fetch('/api/air',{signal:AbortSignal.timeout(12000)});
-    if(response.ok){
-      const value=await response.json();
-      if(value.locations&&fresh(value.issued,now()))payload=value;
-    }
-  }catch{ /* Keep only recently timestamped readings through a brief outage. */ }
-  finally{waiting=false;$('refresh').disabled=false;put('refresh','Refresh');render();}
-}
-export function initAtlas(open){
-  $('region').replaceChildren(...regions.map(r=>new Option(r.name,String(r.id))));
-  $('region').onchange=()=>displayRegion(+$('region').value);
-  $('point').onchange=()=>displayRegion(region.id,$('point').value,true);
-  $('syncCity').onclick=()=>sync($('city').value);
-  $('openCity').onclick=()=>open($('point').value);
-  $('refresh').onclick=refresh;
-  $('pm25').onclick=()=>{index=0;render();};
-  $('pm10').onclick=()=>{index=1;render();};
-  sync($('city').value);
-  const observer=new IntersectionObserver(entries=>{
-    if(entries.some(e=>e.isIntersecting)){observer.disconnect();loadMap();refresh();}
-  },{rootMargin:'600px'});
-  observer.observe($('india'));
-  function tick(){
-    if(document.hidden||!attempt)return;
-    if(now()-attempt>=900)refresh();else render();
-  }
-  window.addEventListener('pageshow',tick);
-  document.addEventListener('visibilitychange',tick);
-  setInterval(tick,60000);
+ };
+ map.onpointerup=map.onpointercancel=()=>{drag=null;};
+ $('zoomin').onclick=()=>{zoom=Math.min(3,zoom+1);frame();};
+ $('zoomout').onclick=()=>{zoom=Math.max(1,zoom-1);frame();};
+ $('reset').onclick=()=>{zoom=1;frame();};
+ $('region').replaceChildren(...regions.map(r=>new Option(r.name,String(r.id))));
+ $('region').onchange=()=>regionClick(regions[+$('region').value]);
+ $('point').onchange=()=>choose(points.find(p=>p.name===$('point').value),true);
+ $('openCity').onclick=()=>open(point,'today');$('openWeek').onclick=()=>open(point,'week');
+ $('states').onclick=()=>show(false);$('cityLayer').onclick=()=>show(true);
+ let current=start;
+ $('syncCity').onclick=()=>choose(current,true);
+ frame();show(false);
+ return {update,select:p=>{current=p;choose(p,urban);}};
 }

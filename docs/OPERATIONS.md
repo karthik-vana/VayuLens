@@ -4,21 +4,23 @@ Use Node 24. The web app and serverless handler have no external runtime package
 
 ## Forecast API
 
-POST a JSON document of at most 1,024 bytes to /api/forecast. Use exactly city, date, aqi and optionally prior and model. Valid model keys are trend, boost, net, ridge and same. The default trend uses an optional integer prior between 0 and 500 for the previous day. With no prior it falls back to boost. The response field usedModel identifies the actual predictor. Supported names are in public/model.json. Choose the Indian daily 4 pm city AQI. The date must be a real ISO calendar date from 2025-12-31 through the last 4 pm in India. AQI must be an integer in [0,500].
+POST a JSON document of at most 1,024 bytes to /api/forecast. Use exactly city, date, aqi and optionally prior and model. Valid model keys are trend, season, boost, net, ridge and same. The default trend uses an optional integer prior between 0 and 500 for the previous day. With no prior it falls back to boost. The response field usedModel identifies the actual predictor. Supported names are in public/model.json. Choose the Indian daily 4 pm city AQI. The date must be a real ISO calendar date from 2025-12-31 through the last 4 pm in India. AQI must be an integer in [0,500].
 
 ```bash
-curl --fail-with-body https://hawacast-kv.vercel.app/api/forecast \
+curl --fail-with-body https://vayulens-kv.vercel.app/api/forecast \
   -H 'Content-Type: application/json' \
   -d '{"city":"Visakhapatnam","date":"2026-11-21","aqi":93,"model":"boost"}'
 ```
 
 The example should return estimate 98, low 64, high 132 and target 2026-11-22. A limited flag means the input has little training support. A false flag does not imply reliable future conditions. Check the model card for the last measured date.
 
+Version 3 also returns poorAirRisk. This is a probability from 0 to 1 for the event that the following day’s Indian city AQI exceeds 200. It is null for limited-support inputs. Switching the point predictor does not change this independent classifier.
+
 The handler returns 400 for malformed JSON, 405 for the wrong method, 413 for oversized requests, 415 for the wrong media type, 422 for rejected fields and 503 if inference fails. Hosting infrastructure may reject a request before the handler. No credentials are needed. Use the browser for private local calculations. Never send personal information to the public endpoint.
 
 ## Current estimates API
 
-`GET /api/air` accepts no parameters. Each response contains an issuance time and locations keyed by reference city. Times are Unix seconds. A location may have air, weather or both. Air reports fine (PM2.5) and coarse (PM10 including fine particles) in µg/m³, timestamp at, and optionally start and an hourly list of 24 paired levels. Weather reports timestamp at, temp in °C, wind in km/h and humidity in percent. Null means missing. A full outage without recent cache returns 503.
+`GET /api/air` accepts no parameters. Each response contains an issuance time and locations keyed by reference city. Times are Unix seconds. A location may have air, weather or both. Air reports fine (PM2.5) and coarse (PM10 including fine particles) in µg/m³, timestamp at, and optionally start and an hourly list of 24 paired levels. Weather reports timestamp at, temp in °C, wind in km/h and humidity in percent. Null means missing. Daily data uses days dictionaries under air and weather. Keys are Indian midnight as Unix seconds. Each air pair is a mean of all 24 valid hourly estimates per pollutant. Weather fields are low, high, rain (maximum hourly precipitation probability in percent), and code (WMO weather code). Forecast requests cover seven dates including today. Incomplete or unavailable measures are omitted or null. A full outage without recent cache returns 503.
 
 The server batches the same 48 fixed points for every visitor, makes two upstream calls in parallel with eight-second deadlines, validates coordinates, units and times, coalesces concurrent requests and shares results through a 15-minute cache. The browser drops readings after two hours and omits past hourly slots. A cache refresh cannot force a new CAMS run. Grid cells span roughly 45 km over India. No official live AQI or sensor accuracy claim is made.
 
@@ -29,7 +31,7 @@ Review [Open-Meteo’s usage limits](https://open-meteo.com/en/pricing) before i
 1. Keep the runtime assets, tests and vercel.json together. Run npm ci --ignore-scripts, then npm run build. This checks inference, API handling, model selection, validation, navigation, responsive layouts, export, motion and automated accessibility.
 2. For model changes, use the full retraining and parity commands in the README. Do not commit downloaded source archives or credentials.
 3. Deploy the repository root to a personal Vercel project with the Other preset. The configuration serves public/ and the two Node routes under api/. The Vercel build runs the browser suite before promotion. Connect Git for automatic preview builds and main-branch deployments when the repository is available. Keep an existing unrelated project disconnected.
-4. Run the hosted checks with QA_BASE set to the HTTPS origin of a HawaCast deployment you control, with no trailing slash. The browser suite uses public fixtures and sends valid and invalid sample requests. Inspect public/screens/qa.json and the screenshots, then inspect the forecast page on a phone.
+4. Run the hosted checks with QA_BASE set to the HTTPS origin of a VayuLens deployment you control, with no trailing slash. The browser suite uses public fixtures and sends valid and invalid sample requests. Inspect public/screens/qa.json and the screenshots, then inspect the forecast page on a phone.
 5. On failure, keep the last healthy deployment or use the project's Deployments view to roll back. Do not mix weights and metrics across versions. A redeploy should use the matching code and data commit.
 
 ## Cost and security

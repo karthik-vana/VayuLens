@@ -1,5 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 48" fill="none">
-<circle cx="30" cy="17" r="13" fill="#ff9a41"/>
-<g stroke="#0b5057" stroke-width="4.1" stroke-linecap="round">
-<path d="M3 22c10 0 13-6 23-3s12 5 20 0M3 30c10 0 13-6 23-3s12 5 20 0M10 37c9-4 13-3 19-1s8 2 11 1"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 52" fill="none" aria-label="VayuLens">
+  <defs>
+    <linearGradient id="a" x2=".94" y2="1"><stop stop-color="#00b29b"/><stop offset="1" stop-color="#00687c"/></linearGradient>
+  </defs>
+  <circle cx="21" cy="13" r="8.8" fill="#f79d52"/>
+  <path d="M1 16C11 18 20 24 26 31C32 20 43 12 55 9C42 20 38 37 24 49C20 36 10 27 1 16Z" fill="url(#a)"/>
+  <path d="M24 49C21 38 15 31 10 26L26 31C26 31 31 35 24 49Z" fill="#103956"/>
+  <path d="M27 46Q37 35 39 28L52 28Q40 32 27 46Z" fill="#2cc1ab"/>
+</svg>

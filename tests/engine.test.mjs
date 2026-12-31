@@ -66,3 +66,11 @@ test('previous-day trend requires adjacent history and never invents a reading',
  for(const prior of [null,-1,501,NaN,'38',8.8])assert.throws(()=>predict(data,{...demo,prior},now));
  assert.equal(predict(data,{...demo,prior:0},now).usedModel,'trend');
 });
+test('risk is a separate probability and is suppressed for unsupported cases',()=>{
+ const r=predict(data,{...demo,prior:38},now);
+ assert.ok(r.poorAirRisk>0&&r.poorAirRisk<1);
+ for(const model of Object.keys(names))assert.equal(predict(data,{...demo,prior:38,model},now).poorAirRisk,r.poorAirRisk);
+ assert.equal(predict(data,{...demo,aqi:500},now).poorAirRisk,null);
+ assert.equal(scores.risk.bins.reduce((n,v)=>n+v.events,0),504);
+ assert.equal(scores.risk.bins.reduce((n,v)=>n+v.n,0),7595);
+});

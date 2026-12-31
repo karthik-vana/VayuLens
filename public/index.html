@@ -2,188 +2,158 @@
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f7f9f8">
-<meta name="description" content="Explore particle and weather estimates across India, replay historic air quality and forecast the next day's AQI for 24 cities.">
-<title>HawaCast · India air map and next-day AQI</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef6f5">
+<title>VayuLens · Air quality in India</title>
+<meta name="description" content="Explore air and weather for 48 places across India. Compare hours, check the next seven days and test tomorrow’s city AQI using a public bulletin.">
 <link rel="icon" href="/mark.svg" type="image/svg+xml">
-<link rel="preload" as="image" href="/art/c0.webp">
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.mjs"></script>
 </head>
 <body>
-<a href="#controls" class="skip">Skip to forecast controls</a>
-<header id="top">
- <div class="wrap bar">
-  <a class="brand" href="#top"><img src="/mark.svg" alt="" width="43" height="42">HawaCast</a>
-  <nav aria-label="Main"><a href="#top" aria-current="page">Forecast</a><a href="#india">India map</a><a href="#models">Models</a><a href="#about">About</a></nav>
-  <a class="official" href="https://airquality.cpcb.gov.in/ccr/repository/aqi" target="_blank" rel="noopener noreferrer">Official AQI <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
- </div>
-</header>
-<main>
- <div id="boot" role="status" class="wrap">Loading the forecast…</div>
- <noscript>HawaCast runs its models in your browser. Please enable JavaScript to see the forecast.</noscript>
- <div id="ready" hidden>
- <section class="scene" aria-label="Next-day air quality forecast">
-  <figure class="vista"><img id="cityArt" src="/art/c0.webp" width="760" height="333" fetchpriority="high" alt=""><figcaption id="landmark"></figcaption></figure>
-  <div class="wrap">
-   <div class="hero">
-    <div class="meta"><span id="modeBadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></svg><span id="modeText"></span></span><span id="target"></span></div>
-    <h1 id="place"></h1>
-    <div class="readout"><strong id="estimate"></strong><span class="unit">AQI</span><span class="status" id="band"></span></div>
-    <p class="range">Estimated range <b id="interval"></b><button id="rangeHelp" class="info" type="button" aria-label="How is the estimated range calculated?">i</button></p>
-    <div class="spectrum" aria-hidden="true"><svg viewBox="0 0 500 20" preserveAspectRatio="none">
-    <rect x="0" y="7" width="49" height="7" rx="3" fill="#299975"/><rect x="51" y="7" width="48" height="7" rx="3" fill="#88b741"/>
-    <rect x="101" y="7" width="98" height="7" rx="3" fill="#efba38"/><rect x="201" y="7" width="98" height="7" rx="3" fill="#f18d36"/>
-    <rect x="301" y="7" width="98" height="7" rx="3" fill="#e05951"/><rect x="401" y="7" width="99" height="7" rx="3" fill="#913c68"/>
-    <circle id="pin" r="8" cy="10" stroke="#fff" stroke-width="3" fill="#113744"/></svg>
-    <div><span>0</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span></div></div>
-    <a href="#india" class="toMap"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zm7-3v15m6-12v15"/></svg> Explore current air on the India map <span>→</span></a>
-    <span class="sr" id="notice" role="status"></span>
-   </div>
+<a href="#main" class="skip">Skip navigation</a>
+<header><div class="shell mast">
+ <a href="#today" class="brand" aria-label="VayuLens home"><img src="/mark.svg" alt="" width="44" height="42">Vayu<span>Lens</span></a>
+ <nav aria-label="Main">
+  <a href="#today"><i data-i="sun"></i>Today</a>
+  <a href="#week"><i data-i="calendar"></i>7 days</a>
+  <a href="#india"><i data-i="map"></i>India map</a>
+  <a href="#predict"><i data-i="spark"></i>Predict<span class="wide">&nbsp;AQI</span></a>
+  <a href="#models"><i data-i="bars"></i>Models</a>
+  <a href="#about"><i data-i="info"></i>About</a>
+ </nav>
+ <button id="location" aria-haspopup="dialog"><i data-i="pin"></i><span id="chosen">Visakhapatnam</span><i data-i="down"></i></button>
+</div></header>
+<main class="shell" id="main" tabindex="-1">
+<noscript>Turn on JavaScript to explore VayuLens.</noscript>
+<p id="loading" role="status" hidden></p>
+<section id="today" hidden aria-label="Today">
+ <div class="cover">
+  <img class="vista" id="cityArt" alt="" fetchpriority="high">
+  <div class="coverBody">
+   <div class="badge"><span id="signal"></span><span id="freshness">Checking air estimates…</span></div>
+   <h1 id="place"></h1>
+   <div class="mainValue"><strong id="fine">—</strong><div><button id="explainPM" class="infoBtn">PM2.5 <i data-i="info"></i></button><br>µg/m³</div></div>
+   <p id="brief">Fine particles in the air near this city.</p>
   </div>
- </section>
- <div class="wrap content">
-  <form id="controls" class="card controls" novalidate>
-   <div class="fields">
-    <label>City<span class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="2.5"/></svg><select id="city"></select></span></label>
-    <label id="archiveLabel">Bulletin date<span class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5M17 3v5M3 11h18"/></svg><select id="archive"></select></span></label>
-    <label id="dateLabel" hidden>Bulletin date<input id="date" type="date" min="2025-12-31"></label>
-    <label>4 pm AQI <input id="aqi" type="text" inputmode="numeric" maxlength="5" readonly aria-describedby="hint" placeholder="0–500"></label>
-    <label>Model<span class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><select id="model"></select></span></label>
-    <button type="submit" class="primary"><span id="action">Enter my AQI</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+  <small id="landmark"></small>
+  <button id="refresh" aria-label="Refresh current estimates" title="Refresh"><i data-i="refresh"></i></button>
+  <small id="weatherAt"></small>
+  <div class="weather">
+   <div><i data-i="air"></i><span>PM10</span><b id="coarse">—</b></div>
+   <div><i data-i="thermo"></i><span>Temperature</span><b id="temp">—</b></div>
+   <div><i data-i="wind"></i><span>Wind</span><b id="wind">—</b></div>
+   <div><i data-i="drop"></i><span>Humidity</span><b id="humidity">—</b></div>
+  </div>
+ </div>
+ <div class="todayGrid">
+  <article class="card hourCard">
+   <div class="row"><h2 id="period">Next 24 hours</h2><div class="switch" role="group" aria-label="Particle size"><button id="pm25" aria-pressed="true">PM2.5</button><button id="pm10" aria-pressed="false">PM10</button></div></div>
+   <div id="hours" hidden>
+    <div class="chartBox"><svg id="graph" aria-hidden="true"></svg><input id="hour" type="range" min="0" max="23" value="0" aria-label="Explore by hour"></div>
+    <div class="row legend"><output id="hourValue" for="hour"></output><button id="lowest">Jump to lowest <i data-i="go"></i></button></div>
    </div>
-   <div id="priorBox" hidden><label>Previous day’s 4 pm AQI (optional)<input id="prior" type="text" maxlength="5" inputmode="numeric" placeholder="0–500" aria-describedby="priorHint"></label><span class="caption" id="priorHint">Use the same city, one day earlier. Leave this blank to use the one-reading model.</span></div>
-   <div class="helper"><span id="hint"></span><button type="button" class="link" id="back" hidden>Back to replay</button></div>
-   <p role="alert" id="error"></p>
+   <p id="noHours" class="muted" role="status">Checking hourly data…</p>
+  </article>
+  <aside class="card hourAside">
+   <div class="row"><span class="eyebrow" id="lowLabel">Lowest PM2.5</span><i data-i="clock"></i></div>
+   <h2 id="lowTime">Checking…</h2><p id="lowNote"></p>
+   <a href="#week" class="action subtle">See 7 days <i data-i="go"></i></a>
+   <a href="#predict" class="action">Predict tomorrow’s AQI <i data-i="spark"></i></a>
+  </aside>
+ </div>
+</section>
+<section id="week" hidden aria-label="Next seven days">
+ <div class="heading"><div><span class="eyebrow" id="weekCity"></span><h1>Seven-day outlook</h1></div><button class="outline" id="weekRefresh"><i data-i="refresh"></i> Refresh</button></div>
+ <div class="weekGrid">
+  <article class="card board"><div class="dayRow labels"><span>Day</span><span>Low / high</span><span>Rain</span><span>PM2.5</span><span>PM10</span></div><div id="days"></div><p class="hint">Tap a day for details. Particle levels are daily averages in µg/m³.</p></article>
+  <article class="card feature"><img id="weekArt" alt=""><div class="pad"><span class="eyebrow" id="dayDate"></span><h2 id="dayWeather"></h2><p id="dayAir"></p><p id="analysis"></p><button class="textBtn" id="whyGap">Why are some values missing?</button></div></article>
+ </div>
+</section>
+<section id="india" hidden aria-label="Explore India">
+ <div class="heading"><div><span class="eyebrow">28 states · 8 union territories</span><h1>Explore India</h1></div><button id="syncCity" class="outline"><i data-i="pin"></i> Selected city</button></div>
+ <div class="mapGrid">
+  <div class="mapPanel">
+   <div class="switch" id="layers"><button id="states" aria-pressed="true">States</button><button id="cityLayer" aria-pressed="false">Cities</button></div><div id="tools"><button id="zoomin" aria-label="Zoom in">+</button><button id="zoomout" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset map"><i data-i="expand"></i></button></div>
+   <svg id="map" viewBox="-44 -4 694 645" role="img" aria-label="India by state and union territory. Use the nearby menus to select any region or city."></svg>
+   <div id="mapLabel" role="status"></div>
+   <small>Illustrative boundaries · <a href="https://github.com/udit-001/india-maps-data">udit-001</a></small>
+  </div>
+  <article class="card controls">
+   <label>State or union territory<select id="region"></select></label>
+   <label>City<select id="point"></select></label>
+   <div class="postcard"><img id="stateArt" alt=""><button id="flipArt">View city</button><strong id="stateName"></strong><small id="stateLandmark"></small></div>
+   <h2 id="airTitle"></h2><p id="pointData"></p><p class="hint" id="pointHint"></p>
+   <div class="pair"><button class="action" id="openCity">Open today</button><button class="outline" id="openWeek">7 days</button></div>
+  </article>
+ </div>
+</section>
+<section id="predict" hidden aria-label="Daily AQI prediction">
+ <div class="heading"><div><span class="eyebrow">India · Daily air quality index</span><h1>Predict the next day</h1></div><button id="example" class="outline"><i data-i="play"></i> Try real data</button></div>
+ <div class="prediction">
+  <form class="card controls" id="controls" novalidate>
+   <div class="switch mode" role="group" aria-label="Reading source"><button type="button" id="manual" aria-pressed="true">My reading</button><button type="button" id="demo" aria-pressed="false">Past examples</button></div>
+   <label>Forecast city<select id="city"></select></label>
+   <div id="unsupported" class="caution" hidden></div>
+   <label id="dateLabel">Bulletin date<input id="date" type="date" min="2025-12-31" aria-describedby="guide"></label>
+   <label id="archiveLabel" hidden>Choose a recorded day<select id="archive"></select></label>
+   <p id="guide" class="hint">Use the city AQI from India’s <a target="_blank" rel="noopener noreferrer" href="https://airquality.cpcb.gov.in/ccr/repository/aqi">4 pm CPCB bulletin ↗</a>.</p>
+   <div class="pair">
+    <label>4 pm AQI<input id="aqi" type="text" inputmode="numeric" placeholder="e.g. 93" maxlength="6" aria-describedby="help"></label>
+    <label>Day before <small>(optional)</small><input id="prior" type="text" inputmode="numeric" placeholder="e.g. 38" maxlength="6" aria-describedby="help"></label>
+   </div>
+   <p id="help" class="hint">Use whole numbers from 0 to 500. PM2.5 is a different measure.</p>
+   <label>Forecast model<select id="model"></select></label>
+   <p id="modelHint" class="hint"></p>
+   <p id="error" role="alert"></p>
+   <button type="submit" class="action" id="submit">Get prediction <i data-i="go"></i></button>
+   <button type="button" id="mobileAnswer" class="outline" hidden>View result</button>
   </form>
-  <p class="warning" id="warning" hidden></p>
-  <section id="india" class="card atlas" aria-labelledby="atlasTitle">
-   <div class="row">
-    <div><p class="eyebrow">28 states · 8 union territories</p><h2 id="atlasTitle">Explore India’s air</h2></div>
-    <button type="button" class="mini" id="syncCity">Use forecast city</button>
-   </div>
-   <div class="atlasGrid">
-    <div class="geography">
-     <div class="mapBox">
-      <div class="compass" aria-hidden="true">N<br>↑</div>
-      <p id="mapLabel" aria-hidden="true"></p>
-      <svg id="map" role="img" aria-label="India. Choose a region on the map or use the state and city menus." viewBox="0 0 570 635"></svg>
-      <div class="mapKey"><span>State or UT</span><span>City forecast</span><span>Selected point</span></div>
-     </div>
-     <p class="caption">Choose an area or a city dot. Colours show selection, not pollution levels. <a href="https://github.com/udit-001/india-maps-data">Illustrative boundaries</a> by udit-001.</p>
-    </div>
-    <div class="explorer">
-     <div class="pickers">
-      <label>State or union territory<span class="field"><select id="region"></select></span></label>
-      <label>Reference city<span class="field"><select id="point"></select></span></label>
-     </div>
-     <div class="postcard">
-      <img id="stateArt" width="410" height="305" alt="" loading="lazy">
-      <div><p class="eyebrow" id="kind"></p><h3 id="stateName"></h3><p id="stateLandmark"></p><button type="button" class="link" id="flipArt"></button></div>
-     </div>
-     <div id="current">
-      <div class="row"><h3 id="airTitle"></h3><button class="mini" id="refresh" type="button">Refresh</button></div>
-      <p class="caption" id="asof" role="status"></p>
-      <dl id="readings" hidden>
-       <div><dt>PM2.5</dt><dd id="fine"></dd></div>
-       <div><dt>PM10</dt><dd id="coarse"></dd></div>
-       <div><dt>Temperature</dt><dd id="temp"></dd></div>
-       <div><dt>Wind</dt><dd id="wind"></dd></div>
-       <div><dt>Humidity</dt><dd id="humidity"></dd></div>
-      </dl>
-      <div id="outlook" hidden>
-       <div class="row"><b>Hourly outlook</b><div class="switch" role="group" aria-label="Particle size"><button id="pm25" aria-pressed="true">PM2.5</button><button id="pm10" aria-pressed="false">PM10</button></div></div>
-       <div id="skyline" aria-hidden="true"></div>
-       <div id="hourTicks" aria-hidden="true"></div>
-       <label for="hour" id="hourLabel">Explore by hour</label>
-       <input type="range" id="hour" min="0" max="23" step="1" value="0" aria-labelledby="hourLabel">
-       <output id="hourValue" for="hour"></output>
-       <p class="caption" id="window"></p>
-      </div>
-      <p class="caption" id="mapNote"></p>
-      <button type="button" class="primary" id="openCity"></button>
-     </div>
+  <article class="card answer">
+   <div class="answerArt"><img id="predictionArt" alt=""><div><span class="eyebrow" id="modeText"></span><h2 id="answerCity"></h2></div></div>
+   <div class="pad">
+    <div id="empty"><h2>Start with one number</h2><p>Enter your city’s AQI and the date it was reported. We’ll estimate the next day’s AQI and the chance it goes above 200.</p><button id="sample" class="textBtn">See a worked example →</button></div>
+    <div id="result" hidden>
+     <div id="target"></div><div class="measure"><strong id="estimate"></strong> AQI <b id="band"></b></div>
+     <div class="scale"><i id="pin"></i></div>
+     <button class="textBtn" id="rangeHelp">Estimated range <span id="interval"></span> <i data-i="info"></i></button>
+     <div class="risk"><b id="chance"></b><span>Chance of poor or worse air <small>Daily AQI above 200 · separate risk model</small></span></div>
+     <p id="why"></p><p id="warning" class="caution" hidden></p>
+     <div class="row"><button id="reveal" class="outline">Show actual</button><a href="#models">Compare models</a><button id="save" class="textBtn">Save CSV ↓</button></div>
+     <p id="outcome" role="status"></p>
+     <details><summary>How did it get this result?</summary><p id="sensitivity"></p><p id="chartTitle"></p><div id="trendChart"></div></details>
     </div>
    </div>
-   <p class="caption sources">Model estimates near the chosen point only. These are particle levels in µg/m³, separate from India’s official AQI. Air data from <a href="https://atmosphere.copernicus.eu/">CAMS</a> via <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo</a> · <a href="https://open-meteo.com/en/docs">Weather by Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="#about">What do these numbers mean?</a></p>
-  </section>
-  <div class="duo" id="analysis">
-   <section class="card chartCard" aria-labelledby="chartTitle">
-    <div class="row"><h2 id="chartTitle">AQI trend</h2><button type="button" class="mini" id="reveal" aria-pressed="false">Show actual</button></div>
-    <div id="legend"><span>Recorded</span><span>Forecast</span><span>Estimated range</span></div>
-    <div id="graph"></div>
-    <p id="outcome" class="caption"></p>
-   </section>
-   <section class="card insight">
-    <h2>Behind the forecast</h2>
-    <p id="why"></p><p id="sensitivity"></p>
-    <div class="tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M2 16h10a3 3 0 1 1-3 3"/></svg><p id="tip"></p></div>
-    <button id="save" class="link" type="button">Save forecast as CSV ↓</button>
-   </section>
-  </div>
-  <section id="models" class="card compare">
-   <div class="row"><h2>Compare models</h2><div class="switch" role="group" aria-label="Test results for"><button id="all" aria-pressed="true">All cities</button><button id="local" aria-pressed="false">Selected city</button></div></div>
-   <p id="scope"></p>
-   <div id="comparison"></div><p class="caption" id="tradeoff"></p>
-   <p class="caption" id="findings"></p>
-   <details id="errors"><summary>Where the forecasts go wrong</summary>
-    <p id="failure"></p><h3>Average error by month · all cities</h3>
-    <div id="months" role="group" aria-label="Choose a month to inspect its test results"></div>
-    <p id="monthNote" role="status"></p>
-    <p class="caption">Choose a bar for details. Height shows average error in AQI points. November ends on the 22nd. Lower is better.</p>
-   </details>
-  </section>
-  <section id="about" class="card about">
-   <p class="eyebrow">A field guide for India</p>
-   <h2>About HawaCast</h2>
-   <p>Should a school review its outdoor plans tomorrow? When might particle levels be lower along a commute? Karthik Vana built HawaCast to help people in India ask those questions, see how uncertain the answer is and check it against a published reading.</p>
-   <p><b>Two views answer different questions.</b> The India map shows current conditions and hourly particle estimates around 48 places. The daily forecast estimates the next 4 pm city AQI in 24 cities. The first forecast you see is a dated replay so you can test it for yourself.</p>
-   <details><summary>How to explore the India map</summary>
-    <ol><li>Choose <a href="#india">India map</a>. Tap a state or union territory (UT), or use the menu. Use <b>View city</b> or <b>View region</b> to switch between the two landmark illustrations. The pictures are artistic interpretations and do not show current visibility.</li>
-    <li>Check the <b>reference city</b>. This is the location used for the numbers. One reading cannot describe a whole state. Dark dots mark cities with a trained daily forecast. If several dots overlap, choose the city from the menu.</li>
-    <li>Choose PM2.5 or PM10 and move the slider. Each bar shows one hourly estimate. Taller bars mean more particles, and the highlighted bar shows the selected hour. Compare hours before a commute or an open-air event. Even the lowest value could still be high.</li>
-    <li>Check the time shown in <b>IST</b>, Indian Standard Time. Refresh checks the shared data, which can be cached. If recent data is missing the app says so. Choose <b>Use forecast city</b> to return the map to the city at the top.</li></ol>
-   </details>
-   <details><summary>How to predict tomorrow’s AQI</summary>
-    <ol><li>Find the <a href="https://airquality.cpcb.gov.in/ccr/repository/aqi" target="_blank" rel="noopener noreferrer">CPCB daily bulletin</a>. CPCB is India’s Central Pollution Control Board. Use the Indian city value in the 4 pm report. A single station, a US AQI value or a particle concentration uses a different measure.</li>
-    <li>Pick your city and press <b>Enter my AQI</b>. Enter the report date and a whole number from 0 to 500. For <b>Two-day trend</b>, add the previous calendar day’s 4 pm reading for the same city if you have it. Leave it blank to use Boosted trees instead. Choose <b>Get forecast</b>.</li>
-    <li>Read the date, category and range together. See <a href="#analysis">Behind the forecast</a> to learn how changing the input affects the result. Compare the models or download a CSV, a table you can open in a spreadsheet.</li>
-    <li>Try <b>Back to replay</b>. In Visakhapatnam on 21 November 2026 the reading was 93 after 38 the day before. Two-day trend estimated 102. Choose <b>Show actual</b> to see the published 89. The difference was 13 points and the category changed.</li></ol>
-   </details>
-   <details><summary>What do AQI, PM2.5, PM10 and µg/m³ mean?</summary>
-    <p><b>AQI</b> stands for Air Quality Index. It turns information about several pollutants into a single number. Higher numbers indicate more pollution. India’s <a href="https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2307658&amp;lang=2&amp;reg=48">official categories</a> are Good (0–50), Satisfactory (51–100), Moderate (101–200), Poor (201–300), Very poor (301–400) and Severe (401–500).</p>
-    <p><b>PM</b> means particulate matter, tiny particles suspended in air. <a href="https://www.epa.gov/pm-pollution/particulate-matter-pm-basics">PM10</a> includes particles up to about 10 micrometres across. PM2.5 is the finer group up to about 2.5 micrometres. One micrometre is a thousandth of a millimetre. <b>µg/m³</b> counts the mass in micrograms in a cubic metre of air. A PM2.5 value of 60 does <em>not</em> mean an AQI of 60.</p>
-    <p><b>Temperature</b> is in degrees Celsius. <b>Wind</b> is the speed in kilometres per hour. <b>Humidity</b> shows how much water vapour the air holds relative to its capacity at that temperature. These values provide context on the map. The daily model only uses bulletin history and the calendar.</p>
-   </details>
-   <details><summary>Where do the current numbers come from?</summary>
-    <p>The <a href="https://atmosphere.copernicus.eu/">Copernicus Atmosphere Monitoring Service (CAMS)</a> models the movement and concentration of pollutants. <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo</a> provides those estimates and a separate weather feed through an API, a way for programs to request data. The global air model uses a grid about 45 km across. Nearby cities can share the same values. Traffic, dust or a fire on your street may be missed.</p>
-    <p>The app checks the locations, units, time and values. It requests up to 24 hourly estimates and hides current values more than two hours old. The timestamp is the time the estimate describes. The underlying model updates less often. We have not compared the hourly feed against local sensors. Check official local reports before making important decisions.</p>
-   </details>
-   <details><summary>How was HawaCast built and trained?</summary>
-    <p>Karthik built the training pipeline with Python, pandas and scikit-learn. The project uses CPCB bulletins compiled by <a href="https://github.com/koushikxy/india-city-air-quality-python">koushikxy</a>. A second extraction by <a href="https://github.com/urbanemissionsinfo/AQI_bulletins">UrbanEmissions</a> matched 6,801 overlapping readings for these cities. Both come from the same bulletins. The check catches copying errors, but cannot verify a sensor.</p>
-    <p>The training code pairs each valid reading with the next calendar day for that city. Missing days stay missing. It uses the city, time of year, day of the week, AQI and the city’s typical monthly value from earlier years. The two-day model also learns from the direction and size of the recent change.</p>
-    <p>Settings were tried on 2023 and 2024 using only earlier years for fitting. The final models learned from 65,915 pairs through 2024, including 64,386 with the extra previous reading. The 8,360 pairs from 2025 helped set the ranges. The comparison uses 7,595 later cases from 1 January to 22 November 2026. Later dates have no published test score here.</p>
-    <p>JavaScript runs the saved model numbers on your device. SVG draws the interactive map and charts. Small WebP pictures load as you explore. Automated checks compare the browser calculations with Python. <a href="https://github.com/karthik-vana/HawaCast">Explore the source code and training instructions</a>.</p>
-   </details>
-   <details><summary>How do the models differ?</summary>
-    <p><b>Two-day trend</b> uses yesterday’s number as well as today’s. <b>Boosted trees</b> uses one reading. Both learn a series of small decisions, each helping correct earlier errors. <b>Neural network</b> combines learned signals to find patterns. <b>Ridge regression</b> adds weighted clues and limits large weights. <b>No change</b> simply repeats the current reading. This gives the trained models a simple comparison to beat.</p>
-    <p>The recommended model has the smallest overall average error in this replay. With no previous day, the app uses the one-reading tree model and its range. Compare results for your own city. A simpler model can do better there.</p>
-   </details>
-   <details><summary>How accurate is it and when does it fail?</summary>
-    <p><b>Average error</b> is the average distance between an estimate and the actual AQI, whether too high or too low. Two-day trend averaged 16.47 points and got the category right in 75.94% of historical tests. A category match can hide a large error. The new model was evaluated on a period already used to assess earlier models. Future performance still needs testing.</p>
-    <p><b>Estimated range</b> uses past errors to aim for about 8 out of 10 readings inside the range. <b>In range</b> shows how often that worked in the test. A particular day can fall well outside. A limited-data warning means the training records include few similar readings.</p>
-    <p>Two-day trend missed 156 of the 504 days above 200 and wrongly predicted that level 153 times. Unusual weather, smoke and local sources can cause sudden changes. This tool cannot tell you that an outdoor activity is safe. Use official alerts and local guidance.</p>
-   </details>
-   <details><summary>What stays private? What has this tab checked?</summary>
-    <p>Your typed readings stay in this tab unless you save a file. The map requests the same set of public places for everyone. There is no GPS request or analytics cookie. The host can log ordinary page requests. The separate <a href="https://github.com/karthik-vana/HawaCast/blob/main/docs/OPERATIONS.md">developer API</a> receives values only when a caller sends them directly.</p>
-    <p id="monitor"></p><p id="feedback"></p>
-   </details>
-  </section>
-  <footer><span>HawaCast · Built by Karthik Vana</span><a href="#top">Back to top ↑</a></footer>
+  </article>
  </div>
+</section>
+<section id="models" hidden aria-label="Model comparison">
+ <div class="heading"><div><span class="eyebrow">Historical tests · 1 Jan – 22 Nov 2026</span><h1>Compare models</h1></div>
+ <div class="switch" role="group" aria-label="Test results for"><button id="all" aria-pressed="true">All cities</button><button id="local" aria-pressed="false">Selected city</button></div></div>
+ <article class="card">
+  <div class="row"><h2 id="scope"></h2><button id="metrics" class="textBtn">How to read scores <i data-i="info"></i></button></div>
+  <p id="compareHint" class="hint"></p>
+  <div id="comparison"></div><p id="findings"></p>
+  <details id="errors"><summary>Missed high days and monthly errors</summary><p id="failure"></p><div id="months" role="group" aria-label="Error by month"></div><p id="monthNote" role="status"></p></details>
+  <details><summary>How reliable is the poor-air risk?</summary><p id="riskReport"></p><div id="bins"></div></details>
+ </article>
+</section>
+<section id="about" hidden aria-label="About VayuLens">
+ <div class="heading"><div><span class="eyebrow">Built by Karthik Vana</span><h1>About VayuLens</h1></div><a class="outline" href="https://github.com/karthik-vana/VayuLens">Source code ↗</a></div>
+ <div class="aboutGrid">
+  <article class="card feature"><img id="aboutArt" alt=""><div class="pad"><h2>Plan with clearer information</h2><p>Air can change between a school run and an evening walk. VayuLens helps you compare times, check tomorrow’s outlook and see when forecasts have been wrong.</p><p>Check official reports before making important plans. These estimates cannot tell you whether an activity is safe.</p></div></article>
+  <article class="card guide" id="topics"></article><div hidden><p id="monitor">No predictions this session.</p><p id="feedback"></p></div>
  </div>
+</section>
+<div id="status" role="status" class="sr"></div>
+<div class="problem" id="loadError" hidden>Couldn’t load this view. <button id="retry">Try again</button></div>
 </main>
-<dialog id="info" aria-labelledby="infoTitle"><h2 id="infoTitle">How wide is the range?</h2><p>We measured how far predictions were from real readings in 2025. For each city and model we aimed to cover 8 out of 10 days, allowing wider ranges at higher AQI.</p><p id="coverage"></p><p>The range is a guide. A sudden spike can land outside it.</p><form method="dialog"><button class="primary">Got it</button></form></dialog>
-</body>
-</html>
+<footer class="shell"><div id="credits">Estimates from <a href="https://atmosphere.copernicus.eu/">CAMS</a> via <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo</a> · <a href="https://open-meteo.com/en/docs">Weather</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><a href="https://airquality.cpcb.gov.in/ccr/repository/aqi" target="_blank" rel="noopener noreferrer">Official CPCB air reports ↗</a></footer>
+<dialog id="picker" aria-labelledby="pickerTitle">
+ <div class="row"><h2 id="pickerTitle">Choose a city</h2><button class="close" aria-label="Close">×</button></div>
+ <label class="search"><i data-i="search"></i><input type="search" id="search" placeholder="Search city or state" aria-label="Search city or state" autocomplete="off"></label>
+ <div id="suggestions"></div>
+</dialog>
+<dialog id="answerDialog" aria-label="Your estimate"><button class="close" aria-label="Close result">×</button></dialog>
+<dialog id="info" aria-labelledby="infoTitle"><div class="row"><h2 id="infoTitle"></h2><button class="close" aria-label="Close">×</button></div><div id="infoBody"></div></dialog>
+</body></html>

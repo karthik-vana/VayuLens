@@ -1,5 +1,5 @@
 // Shared numeric inference for the browser, the optional API and the tests.
-export const names = {trend:'Two-day trend',boost:'Boosted trees',net:'Neural network',ridge:'Ridge regression',same:'No change'};
+export const names = {trend:'Two-day trend',season:'Seasonal trees',boost:'Boosted trees',net:'Neural network',ridge:'Ridge regression',same:'No change'};
 export const bands = ['Good','Satisfactory','Moderate','Poor','Very poor','Severe'];
 export const band = n => [50,100,200,300,400].filter(c => n>c).length;
 export function shift(day, delta=1) {
@@ -65,16 +65,23 @@ export function predict(data,args,now=Date.now()) {
   const x=features(data,i,date,aqi);
   const prior=args.prior;
   const usedModel=model==='trend'&&prior===undefined?'boost':model;
-  if(usedModel==='trend')x.push(...[(prior-100)/100,(aqi-prior)/100,(aqi-prior)/(aqi+prior+10),
-    Math.abs(aqi-prior)/100].map(n=>Math.round(n*1e9)/1e9));
-  const estimate=Math.max(0,Math.min(500,Math.round(aqi+50*residual(data.models,usedModel,x))));
+  const hist=prior??aqi;
+  const m=Number(date.slice(5,7))-1,month=data.climate[i],normal=month[m];
+  const next=shift(date);
+  const extended=x.concat([(hist-100)/100,(aqi-hist)/100,(aqi-hist)/(aqi+hist+10),
+    Math.abs(aqi-hist)/100,(aqi+10)/(normal+10),(month[(m+1)%12]-month[(m+11)%12])/100,
+    month.reduce((s,n)=>s+n,0)/1200,Number(prior!==undefined),Number(next.slice(5,7)),Number(next.slice(-2))]
+    .map(n=>Math.round(n*1e9)/1e9));
+  const logit=residual({risk:data.risk.model},'risk',extended);
+  const risk=1/(1+Math.exp(-data.risk.scale*logit-data.risk.offset));
+  const estimate=Math.max(0,Math.min(500,Math.round(aqi+50*residual(data.models,usedModel,['trend','season'].includes(usedModel)?extended:x))));
   const radius=Math.ceil(data.radii[usedModel][i]*Math.sqrt(aqi+10));
   const [min,max,,counts]=data.support[city];
   const bin=Math.floor(aqi/10);
   const count=counts.slice(Math.max(0,bin-1),bin+2).reduce((s,v)=>s+v,0);
-  const limited=aqi<min||aqi>max||count<20;
-  if (!Number.isFinite(estimate+radius)) throw Error('Model is unavailable.');
-  return {city,date,aqi,prior,model,usedModel,target:shift(date),estimate,category:bands[band(estimate)],
+  const limited=aqi<min||aqi>max||count<20||hist<min||hist>max;
+  if (!Number.isFinite(estimate+radius+risk)) throw Error('Model is unavailable.');
+  return {city,date,aqi,prior,model,usedModel,target:next,poorAirRisk:limited?null:risk,estimate,category:bands[band(estimate)],
     low:Math.max(0,estimate-radius),high:Math.min(500,estimate+radius),limited,
     seasonalMedian:data.climate[i][Number(date.slice(5,7))-1],nearby:count};
 }

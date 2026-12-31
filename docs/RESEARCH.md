@@ -10,7 +10,7 @@ The [IITM early warning work for Delhi](https://www.nature.com/articles/s41598-0
 
 Can a city bulletin reader make a transparent next-day estimate with a single number, without an account or paid data source, then check the exact same method on historical outcomes?
 
-HawaCast brings the source reading, model switch, uncertainty, revealed outcome and a no-change reference together. Its useful result is the size and distribution of the improvement. Seven cities favored the baseline on the held-out period. A visual replay of a missed spike is as important as a close prediction.
+VayuLens brings the source reading, model switch, uncertainty, revealed outcome and a no-change reference together. Its useful result is the size and distribution of the improvement. Seven cities favored the baseline on the held-out period. A visual replay of a missed spike is as important as a close prediction.
 
 ## Design decisions
 

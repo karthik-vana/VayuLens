@@ -4,6 +4,7 @@ from ml.data import load, pairs
 from ml.train import climate,features
 
 from ml.trend import history,with_prior
+from ml.risk import extra
 
 class DatasetTests(unittest.TestCase):
     def test_no_cross_city_or_gaps(self):
@@ -30,5 +31,7 @@ class DatasetTests(unittest.TestCase):
         self.assertEqual(t.prior.isna().sum(),78)
         self.assertEqual(t[(t.city=='Visakhapatnam')&(t.date=='2026-11-21')].prior.item(),38)
         features_before=with_prior(t,normal)
+        extended=extra(t,normal)
         t['y']=500
         self.assertTrue((features_before==with_prior(t,normal)).all())
+        self.assertTrue((extended==extra(t,normal)).all())

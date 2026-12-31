@@ -53,3 +53,19 @@ test('conditions API only allows GET without coordinates or parameters',async()=
  assert.equal(await air({method:'POST'},res),405);
  assert.equal(await air({method:'GET',url:'/api/air?city=Delhi'},res),400);
 });
+test('weekly estimates align to midnight IST and exclude incomplete or invalid daily means',()=>{
+ const midnight=Math.floor((now+19800)/86400)*86400-19800;
+ const daily={time:Array.from({length:7},(_,i)=>midnight+i*86400),
+   temperature_2m_max:Array(7).fill(30),temperature_2m_min:Array(7).fill(18),weather_code:Array(7).fill(2),precipitation_probability_max:Array(7).fill(20)};
+ const d={...wx,daily,daily_units:{temperature_2m_min:'°C',temperature_2m_max:'°C',weather_code:'wmo code',precipitation_probability_max:'%'}};
+ const a=structuredClone(feed);
+ a.hourly={time:Array.from({length:168},(_,i)=>midnight+i*3600),pm2_5:Array(168).fill(25),pm10:Array(168).fill(45)};
+ a.hourly.pm2_5[120]=null;a.hourly.pm10[160]=-1;
+ const r=parseBatch([a],[d],now).locations.Visakhapatnam;
+ assert.deepEqual(r.air.days[midnight],[25,45]);
+ assert.deepEqual(r.air.days[midnight+5*86400],[null,45]);
+ assert.deepEqual(r.air.days[midnight+6*86400],[25,null]);
+ assert.equal(Object.keys(r.weather.days).length,7);
+ daily.time[1]+=60;
+ assert.equal(Object.keys(parseBatch([a],[d],now).locations.Visakhapatnam.weather.days).length,6);
+});

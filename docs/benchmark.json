@@ -1,0 +1,23 @@
+{
+  "node": "v24.24.0",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "samples": 7595,
+  "models": {
+    "boost": {
+      "p50_us": 5.95,
+      "p95_us": 9.47
+    },
+    "net": {
+      "p50_us": 4.94,
+      "p95_us": 7.38
+    },
+    "ridge": {
+      "p50_us": 3.79,
+      "p95_us": 6.55
+    },
+    "same": {
+      "p50_us": 3.31,
+      "p95_us": 3.57
+    }
+  }
+}

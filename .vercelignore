@@ -1,0 +1,9 @@
+.git
+.cache
+.venv
+node_modules
+docs
+ml
+requirements.txt
+**/__pycache__
+public/screens

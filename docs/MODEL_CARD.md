@@ -1,0 +1,65 @@
+# HawaCast model card · release 1
+
+**Task.** Given a supported Indian city, bulletin date in India and 4 pm city AQI, estimate the next calendar day's 4 pm city AQI on the Indian scale. Replay and manual mode use identical weights. The optional HTTP endpoint shares the same JavaScript function.
+
+**Appropriate use.** Compare plausible next-day values and learn where a simple forecast fails. Check official conditions before time-sensitive decisions. This system cannot establish whether a particular person, street or outdoor activity is safe.
+
+## Data lineage and checks
+
+| Source | Use |
+|---|---|
+| [Central Pollution Control Board](https://airquality.cpcb.gov.in/ccr/repository/aqi) | Origin of daily city readings |
+| [koushikxy, snapshot 7f30cf5](https://github.com/koushikxy/india-city-air-quality-python/tree/7f30cf5064e30b3b8b85eb196d7b40028d6783bc) | Clean bulletin extraction covering 1 May 2015 through 22 November 2026 |
+| [UrbanEmissions, snapshot 7795b59](https://github.com/urbanemissionsinfo/AQI_bulletins/tree/7795b59c3db79045fe36e52494a95c52713863a3) | Second extraction of 2026 bulletins through 25 October |
+
+Full download paths and SHA-256 checksums are in [ml/data.py](../ml/data.py). The pipeline verifies the two files, requires unique city/date keys and rejects missing or invalid AQI. The second extraction matched all 68,988 overlapping city/date values, including 6,801 in the selected cities. Both share the underlying CPCB source. This tests transcription agreement on the overlap, not sensor correctness, and does not independently verify every historical row.
+
+The first file has 551,221 records for 338 city labels. The selected panel has 83,910 observations across 24 cities, prioritizing geographic diversity, longer histories and Andhra Pradesh coverage. The fixed list is in the data module. The calendar join discards 2,040 records with no next-day match. Missing days have no imputed targets. City monitoring coverage and station mix vary over time. City averages can hide local extremes. The panel does not represent all of India.
+
+## Time splits and model choice
+
+The split key is always the **target day**. A reading may be yesterday’s outcome and today's available input. Test labels cannot enter earlier features. Historical replay reveals an outcome only after the user requests it.
+
+| Phase | Target dates | Role |
+|---|---|---|
+| Search | 2023 and 2024 | Fit through each preceding December, then evaluate the next whole year |
+| Final fit | 2 May 2015 – 31 Dec 2024 | 65,915 next-day pairs |
+| Calibration | 2025 | 8,360 pairs, used only for interval widths |
+| Locked evaluation | 1 Jan – 22 Nov 2026 | 7,595 pairs across 326 days |
+
+The nine settings are scored by the arithmetic mean of 2023 and 2024 mean absolute error (MAE). All point models learn (next AQI − observed AQI) / 50. At inference, the change is rescaled and added to the observed value, then clipped to 0–500 and rounded to a whole point.
+
+Features comprise observed AQI, training-fold city/month median, difference from that median, log reading, annual and semiannual harmonics, day-of-week harmonics, city indicators and their interactions with the difference. Daily time features use the known forecast date. No pollutant measured after issuance, future station count or observed next-day value is supplied. No random split or label interpolation is used.
+
+| Family | Tried | Selected | Validation MAE 2023 / 2024 |
+|---|---|---|---|
+| Histogram gradient boosting | Leaves and rounds of (7,80), (15,120), (15,200) | 7 leaves, 80 rounds, absolute-error loss | 20.10 / 18.43 |
+| Neural network | Hidden layers of 16, 32→12, 48→16 | 16 ReLU units, Adam | 20.45 / 18.55 |
+| Ridge | Penalty 1, 20, 150 | 150 | 20.48 / 18.81 |
+
+Boosted trees won on mean validation MAE. There is no per-city selection on the test set. The no-change forecast has no fitted point weights. All four approaches get separate interval calibration.
+
+## Uncertainty
+
+For each city and model, sort the 2025 scores given by absolute prediction error divided by the square root of (input AQI + 10). Use rank ceil(0.8 × (n + 1)), capped at n. Multiply by the square root of (new AQI + 10) and round the radius up. Clip endpoints to the scale. The result targets 80% coverage across similar observations. Serial dependence, seasonality, policy changes and station changes can alter coverage. It is not an 80% guarantee for an individual day.
+
+The limited-support flag is set outside the city's training range, or when fewer than 20 training readings occur in the current 10-point bin and its two adjacent bins combined. This warning does not filter the published metrics. Manual inputs after the evaluation window are also flagged in the interface.
+
+## Error analysis
+
+| Approach | MAE | RMSE | Mean signed error | 90th percentile absolute error | Band match | Range coverage | Mean width |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Boosted trees | 16.573 | 25.535 | +1.521 | 40 | 76.00% | 82.74% | 53.40 |
+| Neural network | 17.100 | 25.707 | +3.391 | 42 | 75.38% | 82.90% | 55.24 |
+| Ridge | 17.151 | 25.672 | +3.662 | 41 | 74.98% | 82.95% | 55.78 |
+| No change | 17.130 | 26.900 | +0.243 | 41 | 75.81% | 82.71% | 55.56 |
+
+The most important failure is **missing pollution spikes**. Boosted trees predicted 200 or below on 153 of 504 days above 200 and raised 161 false alarms at that threshold. Average absolute error on those high days was 39 points and signed error was −19.51. High-day interval coverage fell to 72.62%. The neural network missed 148 high days but produced 174 false alarms. In Visakhapatnam, boosted trees missed 10 of 24 such days versus 7 for persistence. An improvement in average error does not ensure better warnings.
+
+Persistence beat the recommended model on MAE in Guwahati, Hyderabad, Kanpur, Kolkata, Lucknow, Mumbai and Patna. City samples range from 220 to 326 test pairs. The measure weights each observed pair equally, not each city or resident equally.
+
+The average gain over persistence was 0.557 points. A paired circular block bootstrap with 4,000 draws of 14-day blocks, keeping all city observations together on each date, gave an approximate 95% interval of 0.377 to 0.748 points. The interval describes sampling variation within this period only. [Seven- and 28-day sensitivity checks](uncertainty.json) are included. [Full machine-readable results](../public/scores.json) include month and city summaries.
+
+## Operation and monitoring
+
+The page calculates limited-support counts, model latency and error on examples for which the user has revealed outcomes. The statistics disappear on refresh. The API logs model identifier and limited-support status only. The host may retain standard request metadata. Neither route gathers real-world future labels. A fair update requires new bulletin outcomes, a fresh forward test period and a review of severe-day misses and city errors before promotion.

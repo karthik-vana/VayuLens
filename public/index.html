@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f9f8">
+<meta name="description" content="Estimate the next day's Indian Air Quality Index from a city bulletin, explore the uncertainty and check past forecasts against actual readings in 24 cities.">
+<title>HawaCast · India's next-day air quality</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/coast.webp">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.mjs"></script>
+</head>
+<body>
+<a href="#controls" class="skip">Skip to forecast controls</a>
+<header id="top">
+ <div class="wrap bar">
+  <a class="brand" href="#top"><img src="/mark.svg" alt="" width="43" height="42">HawaCast</a>
+  <nav aria-label="Main"><a href="#top" aria-current="page">Forecast</a><a href="#models">Compare models</a><a href="#about">About</a></nav>
+  <a class="official" href="https://airquality.cpcb.gov.in/ccr/repository/aqi" target="_blank" rel="noopener noreferrer">Official AQI <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
+ </div>
+</header>
+<main>
+ <div id="boot" role="status" class="wrap">Loading the forecast…</div>
+ <noscript>HawaCast runs its models in your browser. Please enable JavaScript to see the forecast.</noscript>
+ <div id="ready" hidden>
+ <section class="scene" aria-label="Next-day air quality forecast">
+  <svg class="gulls" viewBox="0 0 115 45" aria-hidden="true"><path d="M1 10q12-8 20 2 6-11 19-9M62 22q9-6 16 2 6-9 16-6M33 35q7-5 12 1 5-7 12-6"/></svg>
+  <div class="wrap">
+   <div class="hero">
+    <div class="meta"><span id="modeBadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></svg><span id="modeText"></span></span><span id="target"></span></div>
+    <h1 id="place"></h1>
+    <div class="readout"><strong id="estimate"></strong><span class="unit">AQI</span><span class="status" id="band"></span></div>
+    <p class="range">Estimated range <b id="interval"></b><button id="rangeHelp" class="info" type="button" aria-label="How is the estimated range calculated?">i</button></p>
+    <div class="spectrum" aria-hidden="true"><svg viewBox="0 0 500 20" preserveAspectRatio="none">
+    <rect x="0" y="7" width="49" height="7" rx="3" fill="#299975"/><rect x="51" y="7" width="48" height="7" rx="3" fill="#88b741"/>
+    <rect x="101" y="7" width="98" height="7" rx="3" fill="#efba38"/><rect x="201" y="7" width="98" height="7" rx="3" fill="#f18d36"/>
+    <rect x="301" y="7" width="98" height="7" rx="3" fill="#e05951"/><rect x="401" y="7" width="99" height="7" rx="3" fill="#913c68"/>
+    <circle id="pin" r="8" cy="10" stroke="#fff" stroke-width="3" fill="#113744"/></svg>
+    <div><span>0</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span></div></div>
+    <span class="sr" id="notice" role="status"></span>
+   </div>
+  </div>
+ </section>
+ <div class="wrap content">
+  <form id="controls" class="card controls" novalidate>
+   <div class="fields">
+    <label>City<span class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="2.5"/></svg><select id="city"></select></span></label>
+    <label id="archiveLabel">Bulletin date<span class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5M17 3v5M3 11h18"/></svg><select id="archive"></select></span></label>
+    <label id="dateLabel" hidden>Bulletin date<input id="date" type="date" min="2025-12-31"></label>
+    <label>4 pm AQI <input id="aqi" type="text" inputmode="numeric" maxlength="5" readonly aria-describedby="hint" placeholder="0–500"></label>
+    <label>Model<span class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><select id="model"></select></span></label>
+    <button type="submit" class="primary"><span id="action">Enter my AQI</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+   </div>
+   <div class="helper"><span id="hint"></span><button type="button" class="link" id="back" hidden>Back to replay</button></div>
+   <p role="alert" id="error"></p>
+  </form>
+  <p class="warning" id="warning" hidden></p>
+  <div class="duo">
+   <section class="card chartCard" aria-labelledby="chartTitle">
+    <div class="row"><h2 id="chartTitle">AQI trend</h2><button type="button" class="mini" id="reveal" aria-pressed="false">Show actual</button></div>
+    <div id="legend"><span>Recorded</span><span>Forecast</span><span>Estimated range</span></div>
+    <div id="graph"></div>
+    <p id="outcome" class="caption"></p>
+   </section>
+   <section class="card insight">
+    <h2>Behind the forecast</h2>
+    <p id="why"></p><p id="sensitivity"></p>
+    <div class="tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M2 16h10a3 3 0 1 1-3 3"/></svg><p id="tip"></p></div>
+    <button id="save" class="link" type="button">Save forecast as CSV ↓</button>
+   </section>
+  </div>
+  <section id="models" class="card compare">
+   <div class="row"><h2>Compare models</h2><div class="switch" role="group" aria-label="Test results for"><button id="all" aria-pressed="true">All cities</button><button id="local" aria-pressed="false">Selected city</button></div></div>
+   <p id="scope"></p>
+   <div id="comparison"></div>
+   <p class="caption" id="findings"></p>
+   <details id="errors"><summary>Where the forecasts go wrong</summary>
+    <p id="failure"></p><h3>Average error by month · all cities</h3>
+    <div id="months" role="group" aria-label="Choose a month to inspect its test results"></div>
+    <p id="monthNote" role="status"></p>
+    <p class="caption">Choose a bar for details. Height shows average error in AQI points. November ends on the 22nd. Lower is better.</p>
+   </details>
+  </section>
+  <section id="about" class="card about">
+   <h2>About HawaCast</h2>
+   <p>Air quality can change between a morning plan and an afternoon event. HawaCast uses one city reading to estimate the next day's 4 pm Indian Air Quality Index (AQI). Higher numbers mean more pollution. This is an independent planning tool, not an official warning or a measure of your street.</p>
+   <details><summary>How to make a forecast</summary>
+   <ol><li>Find your city’s daily 4 pm AQI in the <a href="https://airquality.cpcb.gov.in/ccr/repository/aqi" target="_blank" rel="noopener noreferrer">CPCB AQI repository</a>. Use the city value on the Indian scale. Station readings and US AQI are different.</li><li>Choose your city and press <b>Enter my AQI</b>. Set the bulletin date and type the reading. Press <b>Get forecast</b>.</li><li>Check the range and compare models. In historical replay, choose an earlier date and press <b>Show actual</b> to see what happened.</li></ol>
+   <p>India’s AQI bands are Good (0–50), Satisfactory (51–100), Moderate (101–200), Poor (201–300), Very poor (301–400) and Severe (401–500). <a href="https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2307658&amp;lang=2&amp;reg=48">Official scale</a>.</p></details>
+   <details><summary>Data, training and limitations</summary>
+    <p>We matched consecutive CPCB bulletins for 24 cities. Three models learn how much the AQI changes from the last reading, city, monthly history, season and day of the week. Python and scikit-learn fit the models. Small numeric files let JavaScript run them on your device.</p>
+    <p>We compared settings on 2023 and 2024, then fitted the models on 65,915 pairs through 2024. We used 8,360 pairs from 2025 for ranges and reserved 7,595 pairs from 2026 for testing. Boosted trees had the lowest average validation error. Different cities can have different winners.</p>
+    <p>The model has no live wind, fire or construction information. Pollution spikes are easy to miss. This archive ends on 22 November 2026. Later inputs are outside the measured test period. Always check local official updates.</p>
+    <p>Source: Central Pollution Control Board of India. Bulletin data compiled by <a href="https://github.com/koushikxy/india-city-air-quality-python">koushikxy</a> and cross-checked against <a href="https://github.com/urbanemissionsinfo/AQI_bulletins">UrbanEmissions</a>. Both use the same underlying reports.</p>
+   </details>
+   <details><summary>Privacy and session checks</summary><p>Forecasts run on this page. Your readings stay in this tab unless you save a CSV. There are no analytics cookies. The host can record ordinary page requests. The optional developer API is separate.</p><p id="monitor"></p><p id="feedback"></p></details>
+  </section>
+  <footer><span>HawaCast · Built by Karthik Vana</span><a href="#top">Back to top ↑</a></footer>
+ </div>
+ </div>
+</main>
+<dialog id="info" aria-labelledby="infoTitle"><h2 id="infoTitle">How wide is the range?</h2><p>We measured how far predictions were from real readings in 2025. For each city and model we aimed to cover 8 out of 10 days, allowing wider ranges at higher AQI.</p><p id="coverage"></p><p>The range is a guide. A sudden spike can land outside it.</p><form method="dialog"><button class="primary">Got it</button></form></dialog>
+</body>
+</html>

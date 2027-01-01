@@ -140,7 +140,12 @@ footer a{font-weight:600}
 .mapName.picked text,.mapName:hover text{stroke:#073e45;fill:white;stroke-width:5px}
 .mapName circle{stroke:white;stroke-width:1.2}
 .mapName.picked circle{fill:#bb4e0c;r:6}
-.leader{pointer-events:none;stroke:#457884;stroke-width:1.1;fill:none}
+.leader{pointer-events:stroke;stroke:#457884;stroke-width:1.25;fill:none}
+.mapName.picked .leader,.mapName:hover .leader{stroke:#054d53;stroke-width:2.3}
+#mapChoices{display:grid;gap:8px;margin-top:14px}
+#mapChoices button{min-height:50px;padding:10px 14px;background:var(--soft);border-radius:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+#mapChoices small{color:var(--muted);font-weight:500}
+#mapChoices button:hover{background:var(--pale);color:var(--sea)}
 .mapPanel>small{font-size:11px;align-self:flex-end;padding:4px 15px 10px;color:#355565}
 #mapLabel{font-weight:bold;position:absolute;bottom:10px;left:14px;max-width:46%;font-size:13px;color:#0d4950}
 .postcard,.answerArt{position:relative;isolation:isolate;background:#133d4d;color:white;overflow:hidden}

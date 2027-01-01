@@ -202,7 +202,7 @@ export const regions = [
   },
   {
     "name": "Uttar Pradesh",
-    "place": "Taj Mahal",
+    "place": "Taj Mahal, Agra",
     "city": "Lucknow",
     "lat": 26.847,
     "lon": 80.946,

@@ -81,7 +81,7 @@
   </div>
   <article class="card controls">
    <label>State or union territory<select id="region"></select></label>
-   <label>City<select id="point"></select></label>
+   <label>City for air &amp; weather<select id="point"></select></label>
    <div class="postcard"><img id="stateArt" alt=""><button id="flipArt">View city</button><small id="placeKind"></small><strong id="stateName"></strong><small id="stateLandmark"></small></div>
    <h2 id="airTitle"></h2><p id="pointData"></p><p class="hint" id="pointHint"></p>
    <div class="pair"><button class="action" id="openCity">Open today</button><button class="outline" id="openWeek">7 days</button></div>
@@ -156,6 +156,10 @@
 <div class="problem" id="loadError" hidden>Couldn’t load this view. <button id="retry">Try again</button></div>
 </main>
 <footer class="shell"><div id="credits">Estimates from <a href="https://atmosphere.copernicus.eu/">CAMS</a> via <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo</a> · <a href="https://open-meteo.com/en/docs">Weather</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><a href="https://airquality.cpcb.gov.in/ccr/repository/aqi" target="_blank" rel="noopener noreferrer">Official CPCB air reports ↗</a></footer>
+<dialog id="mapChooser" aria-labelledby="mapChooserTitle">
+ <div class="row"><h2 id="mapChooserTitle">Which city?</h2><button class="close" aria-label="Close city list">×</button></div>
+ <div id="mapChoices"></div>
+</dialog>
 <dialog id="picker" aria-labelledby="pickerTitle">
  <div class="row"><h2 id="pickerTitle">Choose a city</h2><button class="close" aria-label="Close">×</button></div>
  <label class="search"><i data-i="search"></i><input type="search" id="search" placeholder="Search city or state" aria-label="Search city or state" autocomplete="off"></label>

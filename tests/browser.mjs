@@ -138,6 +138,9 @@ try{
  console.log('Week checked');await go('india');
  await page.locator('#map path.territory').first().waitFor({state:'attached'});
  assert.equal(await page.locator('#map path.territory').count(),36);
+ assert.equal(await val('stateName'),'Visakhapatnam');
+ assert.equal(await $('cityLayer').getAttribute('aria-pressed'),'true');
+ await click('states');
  assert.equal(await page.locator('#map .mapName:visible').count(),36);
  await $('stateArt').evaluate(img=>img.decode());
  await $('india').screenshot({path:out+'/atlas.jpg',type:'jpeg',quality:82});
@@ -157,6 +160,17 @@ try{
   assert.equal(await $('stateArt').getAttribute('src'),'/art/'+file+'.webp');
   assert.equal(await val('stateLandmark'),landmark+' · Illustration');
  };
+ // Exercise the rendered SVG instead of firing a synthetic click on a known element.
+ const atMap=async(x,y,touch=false)=>{
+  const pos=await $('map').evaluate((svg,[x,y])=>{
+   const p=new DOMPoint(x,y).matrixTransform(svg.getScreenCTM());
+   return [p.x,p.y];
+  },[x,y]);
+  if(touch)await page.touchscreen.tap(...pos);
+  else await page.mouse.click(...pos);
+ };
+ const checkDelhi=()=>checkArt('union territory','Delhi','Delhi','s31','Qutub Minar');
+ const checkUP=()=>checkArt('state','Uttar Pradesh','Lucknow','s25','Taj Mahal, Agra');
  await label('state','Uttarakhand').click();
  await checkArt('state','Uttarakhand','Dehradun','s26','Kedarnath Temple');
  await label('state','Delhi').click();
@@ -166,14 +180,25 @@ try{
  await checkArt('state','Uttarakhand','Dehradun','s26','Kedarnath Temple');
  await page.unroute('**/art/s31.webp');
  await label('state','Delhi').click();
- await checkArt('union territory','Delhi','Delhi','s31','Qutub Minar');
+ await checkDelhi();
+ await label('state','Uttar Pradesh').click();await checkUP();
+ await atMap(213,181);await checkDelhi();
+ await click('zoomin');await atMap(251,223);await checkUP();
+ await atMap(198,182);await checkDelhi();await click('reset');
+ await click('flipArt');assert.equal(await $('cityLayer').getAttribute('aria-pressed'),'true');
+ await checkArt('city','Delhi','Delhi','c6','India Gate');
+ await click('flipArt');await checkDelhi();
  await click('cityLayer');
  await label('city','Dehradun').click();
  await checkArt('city','Dehradun','Dehradun','c41','Forest Research Institute');
  await label('city','Delhi').click();
  await checkArt('city','Delhi','Delhi','c6','India Gate');
  await go('today');assert.equal(await val('place'),'Delhi');
+ await click('location');await $('search').fill('Noida');await $('search').press('Enter');
  await go('india');qa.mapSelection=true;
+ await checkArt('city','Noida','Noida','c22','Wave One skyline');
+ await click('location');await $('search').fill('New Delhi');await $('search').press('Enter');
+ await checkArt('city','Delhi','Delhi','c6','India Gate');
  assert.equal(await page.locator('#map .mapName:visible').count(),48);
  await page.locator('[data-name="Mumbai"] text').dispatchEvent('click');
  assert.equal(await $('point').inputValue(),'Mumbai');
@@ -270,6 +295,40 @@ try{
  }
  await page.setViewportSize({width:390,height:844});
  await go('india');await click('states');await click('reset');
+ for(const x of [179,198,213,235,287]){
+   await atMap(251,223,true);await checkUP();
+   await atMap(x,183-(x-179)/18,true);await checkDelhi();
+ }
+ const testLabels=async(layer,items,prefix)=>{
+   // Tap all label centres on a phone, including long and multi-line names.
+   const targets=await page.locator('#map .mapName:visible text').evaluateAll(nodes=>nodes.map(n=>{
+     const b=n.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2];
+   }));
+   assert.equal(targets.length,items.length);
+   for(const i of items){
+     await page.touchscreen.tap(...targets[i.id]);
+     const snapshot=await page.evaluate(()=>['stateName','mapLabel','stateLandmark','chosen'].map(id=>document.getElementById(id).textContent)
+       .concat(document.getElementById('stateArt').getAttribute('src')));
+     assert.deepEqual(snapshot,[i.name,i.name,i.place+' · Illustration',i.city??i.name,'/art/'+prefix+i.id+'.webp'],layer+' '+i.name);
+   }
+ };
+ await testLabels('state',regions,'s');
+ await click('cityLayer');await testLabels('city',points,'c');
+ qa.tappedLabels=regions.length+points.length;
+ await atMap(180.6,182.7,true);
+ await $('mapChooser').waitFor();
+ for(const name of ['Delhi','Gurugram','Noida'])assert.ok((await val('mapChoices')).includes(name));
+ await audit('nearby cities');
+ await page.locator('#mapChoices button').filter({hasText:'Delhi'}).tap();
+ await checkArt('city','Delhi','Delhi','c6','India Gate');
+ await atMap(184,184.3,true);
+ await page.locator('#mapChoices button').filter({hasText:'Noida'}).tap();
+ await checkArt('city','Noida','Noida','c22','Wave One skyline');
+ await atMap(177.2,185.8,true);
+ await page.locator('#mapChoices button').filter({hasText:'Gurugram'}).tap();
+ await checkArt('city','Gurugram','Gurugram','c23','Cyber City');
+ qa.nearbyCities=true;
+ await click('states');
  for(const [name,city,id,landmark] of [['Delhi','Delhi','s31','Qutub Minar'],['Uttarakhand','Dehradun','s26','Kedarnath Temple']]){
   await label('state',name).tap();
   await checkArt(name==='Delhi'?'union territory':'state',name,city,id,landmark);

@@ -3,7 +3,7 @@ import {points,regions,cities} from './places.mjs';
 import {showWeather,initWeather} from './weather.mjs';
 
 let selected=points[0],screen,feed,atlas,forecast,serial=0;
-let atlasTask,forecastTask,mapTimer;
+let atlasTask,forecastTask,mapTimer,cityPicked=false;
 const groupOf=p=>Math.floor(p.id/8);
 const attempts=new Map(),pendingGroups=new Set();
 const routes=['today','week','india','predict','models','about'];
@@ -48,9 +48,14 @@ function setCurrent(point){
  // Avoid sending requests for every intermediate point when a user moves through the map.
  if(screen==='india')mapTimer=setTimeout(tick,380);
 }
+// A city chosen in search or prediction should retain its own picture on the map.
+function selectMapCity(point){
+ cityPicked=true;
+ atlas?.select(point);
+}
 function select(point,target=screen){
  setCurrent(point);
- if(screen!=='india'||target==='india')atlas?.select(point,screen==='india');
+ if(screen!=='india'||target==='india')selectMapCity(point);
  if(screen!==target)location.hash=target;
  else tick();
 }
@@ -93,7 +98,7 @@ async function render(){
     atlasTask??=import('./atlas.mjs').then(async lib=>{
       const initial=selected;
       const view=await lib.initAtlas(initial,conditions,select,setCurrent);
-      if(initial!==selected)view.select(selected);
+      if(cityPicked||initial!==selected)view.select(selected);
       return view;
     }).finally(()=>{atlasTask=undefined;});
     atlas=await atlasTask;
@@ -106,7 +111,7 @@ async function render(){
    if(!forecast){
     forecastTask??=import('./forecast.mjs').then(async mod=>{
       const initial=selected;
-      const view=await mod.initForecast(initial,point=>{selected=point;put('chosen',point.name);atlas?.select(point);});
+      const view=await mod.initForecast(initial,point=>{selected=point;put('chosen',point.name);selectMapCity(point);});
       if(initial!==selected)view.select(selected);
       return view;
     }).finally(()=>{forecastTask=undefined;});

@@ -70,7 +70,7 @@ test('weekly estimates align to midnight IST and exclude incomplete or invalid d
  assert.equal(Object.keys(parseBatch([a],[d],now).locations.Visakhapatnam.weather.days).length,6);
 });
 
-import {anchors} from '../public/atlas.mjs';
+import {anchors,cityAnchors,labelBox,mapHit} from '../public/atlas.mjs';
 import artwork from './landmarks.json' with {type:'json'};
 test('each state leader ends in its own map polygon',()=>{
  function inside([x,y],str){
@@ -156,4 +156,56 @@ test('group requests stay within the eight assigned cities and reject other quer
  for(const query of ['group=6','group=-1','group=2&group=1','group=1.5','city=Delhi','group=00']){
   assert.equal(await air({url:'/api/air?'+query,method:'GET'},res),400);
  }
+});
+
+test('every name has a separate tap area, away from neighbouring pins',()=>{
+ for(const [list,layout,city] of [[regions,anchors,false],[points,cityAnchors,true]]){
+  for(const item of list){
+   const box=labelBox(item,city);
+   assert.ok(box.x>=-44&&box.y>=-5&&box.x+box.width<=650&&box.y+box.height<=640,item.name);
+   if(city)assert.deepEqual(layout[item.id].slice(2),xy(item.lat,item.lon));
+   for(const other of list){
+    if(item===other)continue;
+    const b=labelBox(other,city);
+    assert.ok(box.x+box.width<=b.x||b.x+b.width<=box.x||box.y+box.height<=b.y||b.y+b.height<=box.y,
+     item.name+' / '+other.name);
+    const [,,x,y]=layout[other.id];
+    if(x==null)continue;
+    assert.ok(x<box.x-4||x>box.x+box.width+4||y<box.y-4||y>box.y+box.height+4,
+     item.name+' covers '+other.name);
+   }
+  }
+ }
+});
+test('leader taps select the named region even over other polygons at different scales',()=>{
+ for(const scale of [.42,.52,1,2,3]){
+  for(const [i,[lx,ly,x,y]] of anchors.entries()){
+   if(x==null)continue;
+   for(const f of [0,.2,.45,.6,.85]){
+    const [id]=mapHit(anchors,x+(lx-x)*f,y+(ly-y)*f,scale,true);
+    assert.equal(id,i,regions[i].name+' at '+scale+'x');
+   }
+  }
+  for(const [x,y] of [[179,183],[198,182],[213,181],[235,180]]){
+   assert.equal(regions[mapHit(anchors,x,y,scale,true)[0]].name,'Delhi');
+  }
+  assert.deepEqual(mapHit(anchors,251,223,scale,true),[]);
+ }
+ assert.equal(regions[25].place,'Taj Mahal, Agra');
+});
+test('city pin hit testing keeps densely packed neighbours selectable',()=>{
+ for(const scale of [.42,.52,1,2,3]){
+  for(const p of points){
+   const [x,y]=xy(p.lat,p.lon);
+   const ids=mapHit(cityAnchors,x,y,scale,true);
+   assert.equal(ids[0],p.id,p.name);
+  }
+ }
+ const match=(p,scale)=>mapHit(cityAnchors,...xy(p.lat,p.lon),scale,true).map(id=>points[id].name);
+ for(const scale of [.42,.52,1]){
+  for(const name of ['Delhi','Noida','Gurugram']){
+   assert.deepEqual(new Set(match(points.find(p=>p.name===name),scale)),new Set(['Delhi','Noida','Gurugram']));
+  }
+ }
+ assert.deepEqual(match(points[6],3),['Delhi']);
 });

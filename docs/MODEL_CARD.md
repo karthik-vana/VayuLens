@@ -87,3 +87,9 @@ The full-panel scores precede suppression. The app hides 23 of 7,595 risk predic
 ## Operation and monitoring
 
 The page calculates limited-support counts, model latency and error on examples for which the user has revealed outcomes. The statistics disappear on refresh. The API logs model identifier and limited-support status only. The host may retain standard request metadata. Neither route gathers real-world future labels. A fair update requires new bulletin outcomes, a fresh forward test period and a review of severe-day misses and city errors before promotion.
+
+## Replay and report integrity
+
+The seven quick examples in each of the 24 cities are the last seven valid bulletin dates whose prior reading, input and next-day outcome agree in both pinned extractions. They are selected by date and availability alone. The two archives share CPCB as their source. This selection verifies transcription on the included rows and cannot establish instrument accuracy. The larger replay file contains all 7,595 evaluation pairs from the primary source. Its hash is checked before the browser enables additional dates. The observed next-day value is held apart from the method inputs.
+
+The large-change warning is a retrospective diagnostic. For 544 cases with absolute difference between current and previous AQI at least 50, Two-day trend MAE was 33.26 and interval coverage was 364/544 (66.91%). This warning changes neither the probability nor the interval. It was added after looking at this period. No new accuracy or prospective reliability claim follows from it.

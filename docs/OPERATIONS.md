@@ -26,12 +26,20 @@ The server batches the same 48 fixed points for every visitor, makes two upstrea
 
 Review [Open-Meteo’s usage limits](https://open-meteo.com/en/pricing) before increasing traffic. Each included location can count towards quota. Retain data attribution. The free API is for non-commercial use. Throttling and provider interruptions can affect map coverage independently of the local forecast.
 
+## Example and report checks
+
+On the prediction screen, each supported city has seven historical examples bundled with the code. A failed or mismatched archive leaves those examples usable. **Retry all dates** fetches the full archive again. The browser checks its SHA-256 digest against the release before adding dates. Use HTTPS or localhost for this check. Run `python -m ml.examples` after exporting the replay data. It verifies the pinned source files and compares every replay record to the archive before writing `public/examples.mjs`.
+
+Reports are generated locally using selectable text and a JPEG rendering of the city's WebP. A failed illustration blocks only the PDF and exposes a retry. The app never substitutes a different city image. The PDF and CSV omit the actual value until the observation is revealed. Verify that editing the input clears the previous export and that only the latest city's download is available after switching quickly.
+
+The QA suite writes reports and screenshots under `.cache/screens/` outside the web root. Inspect the PDFs with a reader, `pdfinfo`, `pdftotext` and `pdfimages -list`. No personal reports are uploaded.
+
 ## Release procedure
 
 1. Keep the runtime assets, tests and vercel.json together. Run npm ci --ignore-scripts, then npm run build. This checks inference, API handling, model selection, validation, navigation, responsive layouts, export, motion and automated accessibility.
 2. For model changes, use the full retraining and parity commands in the README. Do not commit downloaded source archives or credentials.
 3. Deploy the repository root to a personal Vercel project with the Other preset. The configuration serves public/ and the two Node routes under api/. The Vercel build runs the browser suite before promotion. Connect Git for automatic preview builds and main-branch deployments when the repository is available. Keep an existing unrelated project disconnected.
-4. Run the hosted checks with QA_BASE set to the HTTPS origin of a VayuLens deployment you control, with no trailing slash. The browser suite uses public fixtures and sends valid and invalid sample requests. Inspect public/screens/qa.json and the screenshots, then inspect the forecast page on a phone.
+4. Run the hosted checks with QA_BASE set to the HTTPS origin of a VayuLens deployment you control, with no trailing slash. The browser suite uses public fixtures and sends valid and invalid sample requests. Inspect .cache/screens/qa.json and the screenshots, then inspect the forecast page on a phone.
 5. On failure, keep the last healthy deployment or use the project's Deployments view to roll back. Do not mix weights and metrics across versions. A redeploy should use the matching code and data commit.
 
 ## Cost and security

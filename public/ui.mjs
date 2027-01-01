@@ -1,10 +1,17 @@
 export const $=id=>document.getElementById(id);
 export const put=(id,value)=>{$(id).textContent=value;};
 export const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+// A new label must never sit over the previous city's pixels while the next image decodes.
 export function art(id,item,state=false){
-  const img=$(id),url='/art/'+(state?'s':'c')+item.id+'.webp';
-  if(img.getAttribute('src')!==url)img.src=url;
-  img.alt='Illustration inspired by '+item.place;
+ const img=$(id),key=(state?'s':'c')+item.id,url='/art/'+key+'.webp';
+ if(img.getAttribute('src')===url&&img.dataset.loaded!=='error')return;
+ img.alt='Illustration inspired by '+item.place;
+ img.dataset.loaded='pending';
+ const current=()=>img.getAttribute('src')===url;
+ img.onload=()=>{if(current()&&img.complete&&img.naturalWidth)img.dataset.loaded='yes';};
+ img.onerror=()=>{if(current()&&img.complete&&!img.naturalWidth)img.dataset.loaded='error';};
+ img.src=url;
+ if(img.complete&&img.naturalWidth)img.dataset.loaded='yes';
 }
 export const pressed=(id,test)=>$(id).setAttribute('aria-pressed',String(test));
 export const now=()=>Math.floor(Date.now()/1000);
@@ -20,6 +27,22 @@ export const day=stamp({day:'numeric',month:'short'});
 export const time=t=>day(t)+' · '+hours(t)+' IST';
 export const midnight=t=>Math.floor((t+19800)/86400)*86400-19800;
 export const fresh=(at,t)=>Number.isSafeInteger(at)&&at>=t-7200&&at<=t+600;
+// One provider may be temporarily missing. Retain only a fresh value for that same location.
+// Preserve each original time so a partial refresh can never extend its usable age.
+export function mergeFeeds(prior,next,t){
+ const locations={};
+ for(const name of new Set([...Object.keys(prior?.locations??{}),...Object.keys(next.locations)])){
+  const row={};
+  for(const key of ['air','weather']){
+   const a=prior?.locations[name]?.[key],b=next.locations[name]?.[key];
+   const old=fresh(a?.at,t)?a:null;
+   const chosen=fresh(b?.at,t)&&(!old||b.at>=old.at)?b:old;
+   if(chosen)row[key]=chosen;
+  }
+  if(row.air||row.weather)locations[name]=row;
+ }
+ return {issued:next.issued,locations};
+}
 export function outlook(air,index,t){
   return (air?.hourly??[]).map((row,i)=>[air.start+i*3600,row[index]]).filter(([sec])=>sec>t);
 }
@@ -29,8 +52,14 @@ export function svg(parent,tag,attrs,text){
  if(text!==undefined)e.textContent=text;
  parent.append(e);return e;
 }
+export async function timedFetch(url,ms){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),ms);
+ try{return await fetch(url,{signal:controller.signal});}
+ finally{clearTimeout(timer);}
+}
 export async function data(name){
- const r=await fetch('/'+name+'.json',{signal:AbortSignal.timeout(15000)});
+ const r=await timedFetch('/'+name+'.json',15000);
  if(!r.ok)throw Error(name);
  return r.json();
 }

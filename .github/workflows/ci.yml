@@ -23,6 +23,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm run benchmark
+      - run: node tests/compare.mjs
   training-replay:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -42,6 +43,7 @@ jobs:
       - run: python -m ml.trend
       - run: python -m ml.risk
       - run: python -m ml.evaluate
+      - run: python -m ml.examples
       - run: node tests/parity.mjs
       - run: npm test
-      - run: git diff --exit-code public/replay.json
+      - run: git diff --exit-code public/replay.json public/examples.mjs

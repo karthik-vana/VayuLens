@@ -69,3 +69,45 @@ test('weekly estimates align to midnight IST and exclude incomplete or invalid d
  daily.time[1]+=60;
  assert.equal(Object.keys(parseBatch([a],[d],now).locations.Visakhapatnam.weather.days).length,6);
 });
+
+import {anchors} from '../public/atlas.mjs';
+import artwork from './landmarks.json' with {type:'json'};
+test('each state leader ends in its own map polygon',()=>{
+ function inside([x,y],str){
+  let contained=false;
+  for(const ring of str.split('M').slice(1)){
+   const vertices=ring.slice(0,-1).split(' ').map(t=>t.split(',').map(Number));
+   for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){
+    const [xi,yi]=vertices[i],[xj,yj]=vertices[j];
+    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)contained=!contained;
+   }
+  }
+  return contained;
+ }
+ for(const r of regions){
+  const [x,y,a,b]=anchors[r.id];
+  assert.ok(inside([a??x,b??y],paths[r.id]),r.name);
+  assert.equal(points.find(p=>p.name===r.city)?.region,r.id,r.name);
+ }
+});
+test('all reviewed city and state picture files match their landmark, including both Delhi views',()=>{
+ assert.equal(Object.keys(artwork).length,84);
+ for(const [layer,items,prefix] of [['state',regions,'s'],['city',points,'c']]){
+  for(const item of items){
+   const key=layer+'/'+item.name;
+   assert.equal(artwork[key].landmark,item.place,key);
+   const file=readFileSync('public/art/'+prefix+item.id+'.webp');
+   assert.equal(createHash('sha256').update(file).digest('hex'),artwork[key].sha256,key);
+  }
+ }
+});
+
+import {mergeFeeds} from '../public/ui.mjs';
+test('partial updates do not erase fresh data, mix cities or extend an expired reading',()=>{
+ const old={locations:{Delhi:{air:{at:now,fine:75},weather:{at:now-7100,temp:20}},Dehradun:{air:{at:now-5,fine:12}}}};
+ const update={issued:now,locations:{Delhi:{air:{at:now-90,fine:65}},Mumbai:{weather:{at:now,temp:29}}}};
+ const got=mergeFeeds(old,update,now);
+ assert.equal(got.locations.Delhi.air.fine,75);assert.equal(got.locations.Delhi.weather.temp,20);
+ assert.equal(got.locations.Mumbai.air,undefined);assert.equal(got.locations.Dehradun.air.fine,12);
+ assert.equal(mergeFeeds(got,update,now+110).locations.Delhi.weather,undefined);
+});

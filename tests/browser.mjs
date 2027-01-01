@@ -1,27 +1,56 @@
 // This suite runs at build time. It checks only VayuLens with public fixtures.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import chromium from '@sparticuz/chromium';
 import { chromium as pw } from 'playwright-core';
 import { serve } from './serve.mjs';
 import data from '../public/model.json' with {type:'json'};
 import {cities,regions,points} from '../public/places.mjs';
 import archive from '../public/replay.json' with {type:'json'};
+import {createHash} from 'node:crypto';
+import {examples} from '../public/examples.mjs';
 import {predict,previous} from '../public/engine.mjs';
 const server=process.env.QA_BASE ? null : await serve();
 const base=process.env.QA_BASE || 'http://127.0.0.1:'+server.address().port;
-const out=process.env.QA_OUT || 'public/screens';
+const out=process.env.QA_OUT || '.cache/screens';
 await mkdir(out,{recursive:true});
 const config={headless:true,executablePath:process.env.CHROME_PATH || await chromium.executablePath(),
   args: process.env.CHROME_PATH ? [] : chromium.args.filter(s=>s!=='--single-process')};
 const browser=await pw.launch(config);
-const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
+const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce',hasTouch:true});
 page.setDefaultTimeout(16000);
 const errors=[],qa={browser:browser.version(),layouts:[],violations:[],base:server?'build':'hosted'};
 page.on('pageerror',e=>{errors.push(e.message);console.error(e.message,e.stack);});
 const $=s=>page.locator('#'+s);
 const val=s=>$(s).innerText();
+const photos=new Set();
+async function pdf(city,options={}){
+ const link=page.locator('#pdf[download]');
+ await link.waitFor();
+ const event=page.waitForEvent('download',{timeout:10000});
+ await link.click();
+ const download=await event;
+ const name=download.suggestedFilename();
+ assert.ok(name.startsWith('VayuLens-'+city+'-')&&name.endsWith('.pdf'));
+ const bytes=await readFile(await download.path()),raw=bytes.toString('latin1');
+ assert.ok(raw.startsWith('%PDF-1.4')&&raw.endsWith('%%EOF\n'));
+ assert.ok(raw.includes('('+city+') Tj'));
+ assert.ok(raw.includes('('+await val('estimate')+') Tj'));
+ assert.ok(raw.includes('('+await val('interval').then(v=>v.replace('–',' - '))+') Tj'));
+ const marker=raw.indexOf('/Subtype /Image');
+ const start=raw.indexOf('stream\n',marker)+7,end=raw.indexOf('\nendstream',start);
+ assert.ok(marker>0&&end-start>3000);
+ assert.equal(bytes.readUInt16BE(start),0xffd8);
+ assert.equal(bytes.readUInt16BE(end-2),0xffd9);
+ photos.add(createHash('sha256').update(bytes.subarray(start,end)).digest('hex'));
+ assert.equal(raw.includes('Actual AQI  '),options.actual!=null);
+ if(options.actual!=null)assert.ok(raw.includes('Actual AQI  '+options.actual+' '));
+ if(options.file)await writeFile(out+'/'+options.file+'.pdf',bytes);
+ if(options.text)assert.ok(raw.includes(options.text.replaceAll('(','\\(').replaceAll(')','\\)')),options.text);
+ qa.reportDownloads=(qa.reportDownloads||0)+1;
+ return raw;
+}
 async function audit(id){
  if(!await page.evaluate(()=>Boolean(window.axe))) await page.addScriptTag({path:createRequire(import.meta.url).resolve('axe-core/axe.min.js')});
  const violations=await page.evaluate(async()=>{
@@ -105,7 +134,39 @@ try{
  assert.equal(await page.locator('#map .mapName:visible').count(),36);
  await $('stateArt').evaluate(img=>img.decode());
  await $('india').screenshot({path:out+'/atlas.jpg',type:'jpeg',quality:82});
- await audit('india');await click('cityLayer');
+ await audit('india');
+ // Use actual pointer clicks, including a deliberately slow Delhi image. An old label or image must never win.
+ const label=(mode,name)=>page.locator('[data-layer="'+mode+'"][data-name="'+name+'"] text');
+ let release;
+ const gate=new Promise(resolve=>{release=resolve;});
+ await page.route('**/art/s31.webp',async r=>{await gate;await r.continue();});
+ const checkArt=async (kind,place,city,file,landmark)=>{
+  assert.equal(await val('stateName'),place);
+  assert.equal(await val('chosen'),city);
+  assert.equal(await $('point').inputValue(),city);
+  assert.equal((await val('placeKind')).toLowerCase(),kind);
+  await $('stateArt').evaluate(img=>img.decode());
+  await page.locator('#stateArt[data-loaded=yes]').waitFor();
+  assert.equal(await $('stateArt').getAttribute('src'),'/art/'+file+'.webp');
+  assert.equal(await val('stateLandmark'),landmark+' · Illustration');
+ };
+ await label('state','Uttarakhand').click();
+ await checkArt('state','Uttarakhand','Dehradun','s26','Kedarnath Temple');
+ await label('state','Delhi').click();
+ assert.equal(await val('stateName'),'Delhi');
+ assert.ok(await $('stateArt').isHidden());
+ await label('state','Uttarakhand').click();release();
+ await checkArt('state','Uttarakhand','Dehradun','s26','Kedarnath Temple');
+ await page.unroute('**/art/s31.webp');
+ await label('state','Delhi').click();
+ await checkArt('union territory','Delhi','Delhi','s31','Qutub Minar');
+ await click('cityLayer');
+ await label('city','Dehradun').click();
+ await checkArt('city','Dehradun','Dehradun','c41','Forest Research Institute');
+ await label('city','Delhi').click();
+ await checkArt('city','Delhi','Delhi','c6','India Gate');
+ await go('today');assert.equal(await val('place'),'Delhi');
+ await go('india');qa.mapSelection=true;
  assert.equal(await page.locator('#map .mapName:visible').count(),48);
  await page.locator('[data-name="Mumbai"] text').dispatchEvent('click');
  assert.equal(await $('point').inputValue(),'Mumbai');
@@ -119,36 +180,51 @@ try{
  for(const region of regions){
   await $('region').selectOption(String(region.id));
   assert.equal(await $('point').inputValue(),region.city);
-  assert.equal(await val('stateName'),region.name);
+  assert.equal(await val('stateName'),region.name);assert.equal(await val('chosen'),region.city);
   assert.equal(await $('stateArt').getAttribute('src'),'/art/s'+region.id+'.webp');
   await $('flipArt').evaluate(e=>e.click());
   assert.equal(await val('stateName'),region.city);
   for(const p of points.filter(p=>p.region===region.id)){
     await $('point').selectOption(p.name);
-    assert.equal(await val('airTitle'),p.name);
+    assert.equal(await val('airTitle'),p.name);assert.equal(await val('chosen'),p.name);
     assert.equal(await $('stateArt').getAttribute('src'),'/art/c'+p.id+'.webp');
   }
  }
  console.log('Map checked');qa.regions=regions.length;qa.referencePoints=points.length;
- await click('syncCity');assert.equal(await $('point').inputValue(),'Visakhapatnam');
+ await click('syncCity');assert.equal(await $('point').inputValue(),await val('chosen'));
+ await click('reset');await click('states');
  await $('region').selectOption('24');await click('openWeek');await $('week').waitFor();
  assert.match(await val('weekCity'),/Agartala/i);
  await go('predict');await $('unsupported').waitFor();
  assert.ok(await $('submit').isDisabled());
+ await click('example');await $('result').waitFor();assert.equal(await val('answerCity'),'Visakhapatnam');
+ await click('manual');
  await go('india');await $('region').selectOption('0');await $('point').selectOption('Visakhapatnam');
  await click('openCity');await $('today').waitFor();assert.equal(await val('place'),'Visakhapatnam');
  await go('predict');await click('example');await $('result').waitFor();
- assert.equal(await val('estimate'),'102');assert.equal(await val('interval'),'68–136');
+ assert.equal(await val('estimate'),'158');assert.equal(await val('interval'),'113–203');
+ assert.match(await val('warning'),/75 points/);
+ await pdf('Visakhapatnam',{text:'HISTORICAL EXAMPLE'});
  await click('rangeHelp');await close();
+ await click('reveal');assert.match(await val('outcome'),/254/);
+ await pdf('Visakhapatnam',{actual:254,text:'Absolute error  96',file:'Visakhapatnam'});
+ await $('predict').screenshot({path:out+'/prediction.jpg',type:'jpeg',quality:87});
+ await click('example');assert.equal(await $('archive').inputValue(),'2026-10-23');
+ await $('archive').selectOption('2026-11-21');assert.equal(await val('estimate'),'102');assert.equal(await val('interval'),'68–136');
  await click('reveal');assert.match(await val('outcome'),/89/);
+ await pdf('Visakhapatnam',{actual:89,file:'November'});
+
  await $('archive').selectOption('2026-11-20');assert.equal(await $('aqi').inputValue(),'38');
  await click('reveal');assert.match(await val('outcome'),/93/);
+ photos.clear();
  for(const city of data.cities){
   await $('city').selectOption(city);
   assert.equal(await val('answerCity'),city);
+  await pdf(city,{text:'HISTORICAL EXAMPLE'});
   assert.equal(await $('predictionArt').getAttribute('src'),'/art/c'+cities.find(p=>p.name===city).id+'.webp');
  }
- console.log('Forecast cities checked');qa.cities=data.cities.length;
+ assert.equal(photos.size,24);qa.distinctPictures=photos.size;
+ console.log('Forecast cities and PDF pictures checked');qa.cities=data.cities.length;
  await $('city').selectOption('Hyderabad');
  for(const model of ['trend','season','boost','net','ridge','same']){
    await $('model').selectOption(model);
@@ -168,9 +244,16 @@ try{
  await $('date').fill('2025-10-10');await $('aqi').fill('82');await click('submit');assert.match(await val('error'),/date/);
  await $('date').fill('2025-12-31');await click('submit');assert.ok(await $('reveal').isHidden());
  await $('model').selectOption('trend');assert.match(await val('warning'),/Boosted trees/);
+ await pdf('Hyderabad',{text:'Boosted trees (one reading)'});
  await $('prior').fill('501');await click('submit');assert.match(await val('error'),/previous/);
  await $('prior').fill('54');await click('submit');
- const event=page.waitForEvent('download');await click('save');assert.match((await event).suggestedFilename(),/VayuLens-Hyderabad-2026-01-01.csv/);
+ const event=page.waitForEvent('download');await click('save');const download=await event;
+ assert.equal(download.suggestedFilename(),'VayuLens-Hyderabad-2026-01-01.csv');
+ const csv=await readFile(await download.path(),'utf8');
+ assert.ok(csv.includes('Hyderabad,2025-12-31,82,54,trend,2026-01-01,'+await val('estimate')+','));
+ await pdf('Hyderabad',{text:'YOUR BULLETIN'});
+ await click('example');await click('manual');
+ assert.equal(await $('aqi').inputValue(),'82');assert.equal(await $('prior').inputValue(),'54');
  await go('about');await $('topics').locator('summary').first().waitFor();
  for(const entry of await page.locator('#topics summary').all())await entry.click();
  await audit('about');
@@ -178,8 +261,22 @@ try{
    await page.setViewportSize({width,height});
    for(const tab of tabs){await go(tab);await checkWidth(tab);}
  }
- await page.setViewportSize({width:390,height:844});await go('predict');await click('demo');await $('answerDialog').waitFor();
- await audit('mobile result');await close();await click('manual');await audit('mobile input');
+ await page.setViewportSize({width:390,height:844});
+ await go('india');await click('states');await click('reset');
+ for(const [name,city,id,landmark] of [['Delhi','Delhi','s31','Qutub Minar'],['Uttarakhand','Dehradun','s26','Kedarnath Temple']]){
+  await label('state',name).tap();
+  await checkArt(name==='Delhi'?'union territory':'state',name,city,id,landmark);
+ }
+ await click('cityLayer');
+ await label('city','Delhi').tap();await checkArt('city','Delhi','Delhi','c6','India Gate');
+ await label('city','Dehradun').tap();await checkArt('city','Dehradun','Dehradun','c41','Forest Research Institute');
+ await go('today');assert.equal(await val('place'),'Dehradun');
+ await click('location');await $('search').fill('Hyderabad');await $('search').press('Enter');
+ await go('predict');await click('demo');await $('answerDialog').waitFor();
+ qa.touchMap=true;
+ await audit('mobile result');await pdf('Hyderabad');await close();
+ await $('city').selectOption('Delhi');await $('answerDialog').waitFor();
+ await pdf('Delhi');await close();await click('manual');await audit('mobile input');
  await $('aqi').fill('80');await click('submit');await $('answerDialog').waitFor();await close();
  const request={city:'Delhi',date:'2025-12-31',aqi:120,prior:105,model:'season'};
  const api=await page.request.post(base+'/api/forecast',{data:request});assert.equal(api.status(),200);
@@ -192,7 +289,36 @@ try{
  await page.route('**/api/air',route=>route.fulfill({status:503,json:{error:'Unavailable'}}));
  await go('today');await page.reload({waitUntil:'networkidle'});
  assert.match(await val('freshness'),/No recent/);assert.equal(await val('fine'),'—');
- await go('predict');await page.locator('#model option').first().waitFor({state:'attached'});await click('demo');await $('answerDialog').waitFor();assert.equal(await val('estimate'),'102');
+ await go('predict');await page.locator('#model option').first().waitFor({state:'attached'});await click('demo');await $('answerDialog').waitFor();assert.equal(await val('estimate'),'158');
+ await close();
+ await page.addInitScript(()=>{delete Array.prototype.toReversed;delete AbortSignal.timeout;});
+ await page.route('**/replay.json',route=>route.abort());
+ await page.reload({waitUntil:'networkidle'});
+ await $('example').tap();await $('answerDialog').waitFor();
+ assert.equal(await val('estimate'),'158');
+ await click('reveal');await pdf('Visakhapatnam',{actual:254});await close();
+ await $('retryDays').waitFor();
+ assert.equal(await page.locator('#archive option').count(),7);
+ await page.unroute('**/replay.json');
+ await click('retryDays');
+ await page.locator('#archive option[value="2026-11-21"]').waitFor({state:'attached'});
+ assert.equal(await $('archive').inputValue(),'2026-10-24');
+ await click('mobileAnswer');await $('answerDialog').waitFor();
+ assert.match(await val('outcome'),/254/);await close();
+ await page.route('**/replay.json',route=>route.fulfill({json:{Visakhapatnam:[['2026-10-24',1,2]]}}));
+ await page.reload({waitUntil:'networkidle'});
+ await $('example').tap();await $('answerDialog').waitFor();
+ assert.equal(await val('estimate'),'158');await close();await $('retryDays').waitFor();
+ await page.route('**/art/c7.webp',route=>route.abort());
+ await $('city').selectOption('Mumbai');await $('answerDialog').waitFor();
+ await $('retryPdf').waitFor();assert.ok(await $('pdf').isHidden());
+ await page.unroute('**/art/c7.webp');await click('retryPdf');await pdf('Mumbai');
+ await close();qa.archiveFallback=true;qa.imageRetry=true;
+ await $('city').selectOption('Delhi');await $('answerDialog').waitFor();
+ await $('answerDialog').getByRole('link',{name:'Compare models'}).click();await $('models').waitFor();
+ await page.getByRole('button',{name:'Use Seasonal trees'}).click();await $('answerDialog').waitFor();
+ assert.match(await val('target'),/Seasonal trees/);await close();
+
  console.log('VayuLens QA',JSON.stringify(qa),JSON.stringify(errors));
  assert.deepEqual(errors,[]);assert.deepEqual(qa.violations,[]);
  await writeFile(out+'/qa.json',JSON.stringify(qa));

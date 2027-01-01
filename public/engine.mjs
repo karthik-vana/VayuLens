@@ -27,20 +27,23 @@ export function previous(data,archive,city,date){
   const yesterday=shift(date,-1);
   return archive[city].find(row=>row[0]===yesterday)?.[1];
 }
-function features(data,i,date,aqi) {
-  const target=new Date(shift(date)+'T00:00:00Z');
+function features(data,i,date,aqi,target) {
   const t=2*Math.PI*((+target-Date.UTC(target.getUTCFullYear(),0,1))/86400000)/365.25;
   const week=2*Math.PI*((target.getUTCDay()+6)%7)/7;
   const normal=data.climate[i][Number(date.slice(5,7))-1];
-  const one=data.cities.map((_,j)=>Number(i===j));
+  const n=data.cities.length;
   const dev=(aqi-normal)/100;
-  return [(aqi-100)/100,(normal-100)/100,dev,Math.log1p(aqi)/5,
-    Math.sin(t),Math.cos(t),Math.sin(2*t),Math.cos(2*t),Math.sin(week),Math.cos(week),
-    ...one,...one.map(f=>f*dev)].map(n=>Math.round(n*1e9)/1e9);
+  const row=[(aqi-100)/100,(normal-100)/100,dev,Math.log1p(aqi)/5,
+    Math.sin(t),Math.cos(t),Math.sin(2*t),Math.cos(2*t),Math.sin(week),Math.cos(week)]
+    .map(v=>Math.round(v*1e9)/1e9);
+  // Only the current city's indicator and deviation can be nonzero.
+  row.length=10+2*n;
+  row.fill(0,10);
+  row[10+i]=1;row[10+n+i]=row[2];
+  return row;
 }
-function residual(models,key,x) {
+function residual(m,key,x) {
   if (key==='same') return 0;
-  const m=models[key];
   if (key==='ridge') return m.w.reduce((s,w,j)=>s+w*x[j],m.b);
   if (key==='net') {
     for (const [i,layer] of m.entries()) {
@@ -58,30 +61,45 @@ function residual(models,key,x) {
   }
   return sum;
 }
-export function predict(data,args,now=Date.now()) {
+// Share the date, city features, support check and risk calculation across a comparison.
+function prepare(data,args,now){
   validate(data,args,now);
-  const {city,date,aqi,model=data.default}=args;
+  const {city,date,aqi,prior}=args;
   const i=data.cities.indexOf(city);
-  const x=features(data,i,date,aqi);
-  const prior=args.prior;
-  const usedModel=model==='trend'&&prior===undefined?'boost':model;
+  const target=new Date(Date.parse(date)+86400000);
+  const next=target.toISOString().slice(0,10);
+  const x=features(data,i,date,aqi,target);
   const hist=prior??aqi;
   const m=Number(date.slice(5,7))-1,month=data.climate[i],normal=month[m];
-  const next=shift(date);
   const extended=x.concat([(hist-100)/100,(aqi-hist)/100,(aqi-hist)/(aqi+hist+10),
     Math.abs(aqi-hist)/100,(aqi+10)/(normal+10),(month[(m+1)%12]-month[(m+11)%12])/100,
-    month.reduce((s,n)=>s+n,0)/1200,Number(prior!==undefined),Number(next.slice(5,7)),Number(next.slice(-2))]
+    month.reduce((s,n)=>s+n,0)/1200,Number(prior!==undefined),target.getUTCMonth()+1,target.getUTCDate()]
     .map(n=>Math.round(n*1e9)/1e9));
-  const logit=residual({risk:data.risk.model},'risk',extended);
+  const logit=residual(data.risk.model,'risk',extended);
   const risk=1/(1+Math.exp(-data.risk.scale*logit-data.risk.offset));
-  const estimate=Math.max(0,Math.min(500,Math.round(aqi+50*residual(data.models,usedModel,['trend','season'].includes(usedModel)?extended:x))));
-  const radius=Math.ceil(data.radii[usedModel][i]*Math.sqrt(aqi+10));
   const [min,max,,counts]=data.support[city];
   const bin=Math.floor(aqi/10);
   const count=counts.slice(Math.max(0,bin-1),bin+2).reduce((s,v)=>s+v,0);
   const limited=aqi<min||aqi>max||count<20||hist<min||hist>max;
+  return {i,x,extended,risk,city,date,aqi,prior,limited,count,next,normal};
+}
+function score(data,inputs,model){
+  const {i,x,extended,risk,city,date,aqi,prior,limited,count,next,normal}=inputs;
+  const usedModel=model==='trend'&&prior===undefined?'boost':model;
+  const row=usedModel==='trend'||usedModel==='season'?extended:x;
+  const change=residual(data.models[usedModel],usedModel,row);
+  const estimate=Math.max(0,Math.min(500,Math.round(aqi+50*change)));
+  const radius=Math.ceil(data.radii[usedModel][i]*Math.sqrt(aqi+10));
   if (!Number.isFinite(estimate+radius+risk)) throw Error('Model is unavailable.');
   return {city,date,aqi,prior,model,usedModel,target:next,poorAirRisk:limited?null:risk,estimate,category:bands[band(estimate)],
     low:Math.max(0,estimate-radius),high:Math.min(500,estimate+radius),limited,
-    seasonalMedian:data.climate[i][Number(date.slice(5,7))-1],nearby:count};
+    seasonalMedian:normal,nearby:count};
+}
+export function predict(data,args,now=Date.now()){
+  const prepared=prepare(data,args,now);
+  return score(data,prepared,args.model??data.default);
+}
+export function predictAll(data,args,now=Date.now()){
+  const prepared=prepare(data,args,now);
+  return Object.fromEntries(Object.keys(names).map(k=>[k,score(data,prepared,k)]));
 }

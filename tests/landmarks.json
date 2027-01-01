@@ -1,0 +1,338 @@
+{
+  "state/Andhra Pradesh": {
+    "landmark": "Lepakshi Nandi",
+    "sha256": "cc4ef5b38ed67511b151f934b08d3e813d8f67e3811e8471b8bdd55e5f6018fa"
+  },
+  "state/Arunachal Pradesh": {
+    "landmark": "Tawang Monastery",
+    "sha256": "f735231f78399a21efea0f0ae79d3fad862403897f92d7385b2f95babae70298"
+  },
+  "state/Assam": {
+    "landmark": "Kaziranga National Park",
+    "sha256": "7db25db1d81d399c4c45e01d0ba94a357f61983747c39b58ddccf4637f47463c"
+  },
+  "state/Bihar": {
+    "landmark": "Mahabodhi Temple",
+    "sha256": "b350ba38c2e122e5cf59d5a92859d074d6360148b8450a93c89e106ce44f8f6f"
+  },
+  "state/Chhattisgarh": {
+    "landmark": "Chitrakote Falls",
+    "sha256": "9523593d4543b2c4167515b4b6840b1872e6dda748760cff2a490e78edccd636"
+  },
+  "state/Goa": {
+    "landmark": "Basilica of Bom Jesus",
+    "sha256": "c52db7998fda50b1cc91a7c214805bd6126e111c27617ca6e682794494568488"
+  },
+  "state/Gujarat": {
+    "landmark": "Statue of Unity",
+    "sha256": "3bbd45ce306f7b39a7ced527a442b3cdd76a601b013c34f6685a9efed0c21bea"
+  },
+  "state/Haryana": {
+    "landmark": "Brahma Sarovar",
+    "sha256": "83ae5c9598b857fb2756019265de92519a23f06812b0510af4c356c2ccd62bd4"
+  },
+  "state/Himachal Pradesh": {
+    "landmark": "Shimla Ridge",
+    "sha256": "e5901666bebed035cc0299a4701fb4af120b79855d5fde91eafb9755ccd0482a"
+  },
+  "state/Jharkhand": {
+    "landmark": "Hundru Falls",
+    "sha256": "fc9c3814459e1026cd702f5eed9fea815bc3a86bff5831e6b83ab7e571be4d06"
+  },
+  "state/Karnataka": {
+    "landmark": "Hampi Stone Chariot",
+    "sha256": "915d02277c599b638f6b7b12aa23e7e5bc58051b86debf899a16c1b88c7477fc"
+  },
+  "state/Kerala": {
+    "landmark": "Alappuzha backwaters",
+    "sha256": "ba81238cb28dbeea7e6036dd0e2d3a5518fd32eaa4118c4a5c6b5798624b0fc0"
+  },
+  "state/Madhya Pradesh": {
+    "landmark": "Sanchi Stupa",
+    "sha256": "4552a740c5b67dbc9ad501046e5d0ebe5f2f8be14d4057f6fce8696d48e5c98a"
+  },
+  "state/Maharashtra": {
+    "landmark": "Raigad Fort",
+    "sha256": "50533402ca207a41ece526d07cfd4dd75517e52252dcbcb6c2cac45ec86a8b1e"
+  },
+  "state/Manipur": {
+    "landmark": "Loktak Lake",
+    "sha256": "ce75569f7ba5b7d2f92763311e09f9000cd9edeaba611bb9cf9f72585265bc9b"
+  },
+  "state/Meghalaya": {
+    "landmark": "Living root bridge",
+    "sha256": "d721ab34adc2a60df807f6637ff832c23ad05ca85f5f83da2b57dc37d268fda1"
+  },
+  "state/Mizoram": {
+    "landmark": "Aizawl hills",
+    "sha256": "641c0bb08f9a5692586957201a7056637dc9ba113ed8c7fb839b50529e39ed53"
+  },
+  "state/Nagaland": {
+    "landmark": "Dzüko Valley",
+    "sha256": "bf2c89bcdd8f0eff61a0cb6ee85cc0edf2c03f2d56592784603d29be4ef13c7d"
+  },
+  "state/Odisha": {
+    "landmark": "Konark Sun Temple",
+    "sha256": "82b053c2debba6a421ad77988a6b7ff0353b993f3dc9f4a3f6d84a1366f58e28"
+  },
+  "state/Punjab": {
+    "landmark": "Golden Temple",
+    "sha256": "773226b5923ca5baaee89d57060519104f84ea158f9a0350dae6f62c8a48f03d"
+  },
+  "state/Rajasthan": {
+    "landmark": "Jaisalmer Fort",
+    "sha256": "4e7ef487e60fffafeedb58f28ef0714c5654f15fb97cbe24921e24b87dc3b7f7"
+  },
+  "state/Sikkim": {
+    "landmark": "Gurudongmar Lake",
+    "sha256": "d035ffa620428bd72c802711d68e28030de6a885fcd99ee6a3acf67e6b2d2a58"
+  },
+  "state/Tamil Nadu": {
+    "landmark": "Brihadisvara Temple",
+    "sha256": "a1583808ae7c2c6e2f403c9262a1eb968363a386a4530e1d89a319bfa2f779aa"
+  },
+  "state/Telangana": {
+    "landmark": "Ramappa Temple",
+    "sha256": "846acf49e480c1ff0e1c09ac00e8a0def64dbfd65708be1893d9b5771221023d"
+  },
+  "state/Tripura": {
+    "landmark": "Neermahal",
+    "sha256": "b9c4653894a5cca22cf9998bf1135f9f496b867d47ca1997a9334a0fe64f54e2"
+  },
+  "state/Uttar Pradesh": {
+    "landmark": "Taj Mahal",
+    "sha256": "3cbcda1d9f2e3a4972be7fd9ff69c396eaaf986e33b25a8302eca35a31137c14"
+  },
+  "state/Uttarakhand": {
+    "landmark": "Kedarnath Temple",
+    "sha256": "840511d444a3f1e9f83942ffb4230039cc67fe0974d8857cc0f8905d9ebdaf1b"
+  },
+  "state/West Bengal": {
+    "landmark": "Darjeeling Himalayan Railway",
+    "sha256": "e8b6c10bc41315eb2db66f2daf1532cec0d00f32fe1076d73b97c68a74496d5a"
+  },
+  "state/Andaman and Nicobar Islands": {
+    "landmark": "Cellular Jail",
+    "sha256": "7f31dd28b30e465713e09c5745d4dd464ae29ddcd7d4c6affc1b0ba8c5555d6f"
+  },
+  "state/Chandigarh": {
+    "landmark": "Rock Garden",
+    "sha256": "39209111516fe5c061275d3f9e89d0475da5bf23eccb8de262a5b9cf14eaad1b"
+  },
+  "state/Dadra and Nagar Haveli and Daman and Diu": {
+    "landmark": "Diu Fort",
+    "sha256": "9166ef1616818796c2a2915409085b7d367210f1defec202c7153bd5a7dee670"
+  },
+  "state/Delhi": {
+    "landmark": "Qutub Minar",
+    "sha256": "0878d99dfdd2da18a143ad14cfcc443dcc83c5425c5ac0b273d1fe11069ba157"
+  },
+  "state/Jammu and Kashmir": {
+    "landmark": "Dal Lake",
+    "sha256": "ff5884b600f8e6e703ddf21f9cdd3ee95bb9b4c511a4261f148c3f10ae1f873e"
+  },
+  "state/Ladakh": {
+    "landmark": "Thiksey Monastery",
+    "sha256": "eab67d72ac2da2f9e5d75f4d739e78578082169af7f9023a438a71e4d187ca49"
+  },
+  "state/Lakshadweep": {
+    "landmark": "Agatti lagoon",
+    "sha256": "f02e27abc4f6e1febc20568eab2d99aa0f422b59cb1b1d003077c43f310ee9f0"
+  },
+  "state/Puducherry": {
+    "landmark": "French Quarter",
+    "sha256": "227811280d8f1ed0d298b51e2d2e5b31c9b6cb08d30772e848fe69a131c98b12"
+  },
+  "city/Visakhapatnam": {
+    "landmark": "Dolphin’s Nose lighthouse",
+    "sha256": "7f3727e3349360f3b936c8e4dc37cbc5d6eacc74140e05ee3ce0504636d23724"
+  },
+  "city/Vijayawada": {
+    "landmark": "Prakasam Barrage",
+    "sha256": "cce4ba85a78c5256b363bd28caa9fa72b64289864f689553ac2f386d1ba2e0dd"
+  },
+  "city/Tirupati": {
+    "landmark": "Tirumala Venkateswara Temple",
+    "sha256": "6e25f1b1e4994d5c1d6c57bf1c8171ccb62452e81a38dd85bfca49e577b4fa81"
+  },
+  "city/Rajamahendravaram": {
+    "landmark": "Godavari Arch Bridge",
+    "sha256": "ef26c3080237a5d8cb2c6a57505e9a04337e68cafb0f1abe17f69cc5a5ed50b2"
+  },
+  "city/Amaravati": {
+    "landmark": "Dhyana Buddha",
+    "sha256": "1bfa4e4e18de5aa972d66dd0a0de1941379371466d340c10634e26b8276e0403"
+  },
+  "city/Hyderabad": {
+    "landmark": "Charminar",
+    "sha256": "53d801b06492c3a543f6030664a62b582df09f805be753e326fe83f02816d41e"
+  },
+  "city/Delhi": {
+    "landmark": "India Gate",
+    "sha256": "171788ea26fc9f442ad19675ee46a3a934e503c7adce30e53b1811ea31f93704"
+  },
+  "city/Mumbai": {
+    "landmark": "Gateway of India",
+    "sha256": "bb06a1cb1c1e59d0e2e013be053701c9513b8f054a7396c430473bc8d46814f3"
+  },
+  "city/Kolkata": {
+    "landmark": "Howrah Bridge",
+    "sha256": "4f32b4b80ee751c1eff5cf7580eba1491742e3a480409d5856730480801489b0"
+  },
+  "city/Chennai": {
+    "landmark": "Marina Beach lighthouse",
+    "sha256": "e09c60e163191afb6b4419ab572b3caebdc8a3055409713ad69ff1f7fd921106"
+  },
+  "city/Bengaluru": {
+    "landmark": "Vidhana Soudha",
+    "sha256": "c34f695a3c7ea07c9a0983f2e2351ccd93ef3e22984a27bb350bd4a847972d88"
+  },
+  "city/Pune": {
+    "landmark": "Shaniwar Wada",
+    "sha256": "de14efd6dbbba99b25fa5f3bcff3851f7f7bfcf7e5eaf748363d5fe4bfc38bb0"
+  },
+  "city/Guwahati": {
+    "landmark": "Kamakhya Temple",
+    "sha256": "bf031342b694e603fa8c474ff03704b0f695cd35836efd5b0ccaae315ae56597"
+  },
+  "city/Thiruvananthapuram": {
+    "landmark": "Sree Padmanabhaswamy Temple",
+    "sha256": "0df2e55a7fdb075962f87ab3affc74015b8b7ea1f9492f66d2103fce4c78c901"
+  },
+  "city/Jaipur": {
+    "landmark": "Hawa Mahal",
+    "sha256": "3d7f332a866ee87a6557937a4c814ea307e97565b9827045681da6fb2264c3a7"
+  },
+  "city/Chandigarh": {
+    "landmark": "Open Hand Monument",
+    "sha256": "d3e3c4eee3511980547251331d02f0d95d27fa7738eff2d600d2dd881a77ee97"
+  },
+  "city/Patna": {
+    "landmark": "Golghar",
+    "sha256": "732eef8f3221ea4eddd5432d6c097208dbb3c1587f6cb9ce767c6f3373fefca0"
+  },
+  "city/Ahmedabad": {
+    "landmark": "Teen Darwaza",
+    "sha256": "fbd140f0b3b05c1acdbedeefe4c54896a193d3189b1552703b39b43f004717bd"
+  },
+  "city/Indore": {
+    "landmark": "Rajwada Palace",
+    "sha256": "dc4771d1402d09cd22776006e9ccbdbe139498da1b5998f3822b625e74ad672d"
+  },
+  "city/Nagpur": {
+    "landmark": "Deekshabhoomi",
+    "sha256": "ffda0c7509fddd34072105eb7171b2a8669f4fa9da852a08bce5176e85cd1050"
+  },
+  "city/Lucknow": {
+    "landmark": "Rumi Darwaza",
+    "sha256": "7bff832b93ffe7d95a2071ca0b85513d959cd7c7340d1a65bb884e2b42c3c54e"
+  },
+  "city/Kanpur": {
+    "landmark": "JK Temple",
+    "sha256": "f0e625400d12733b9fd0b2dac862c4416b405cb40976b577f0649e0d0def56fa"
+  },
+  "city/Noida": {
+    "landmark": "Wave One skyline",
+    "sha256": "99df7ff08cc814fbccc1647c3d2e3ebe1cb69d321ae8d26c96ca2b76668668ca"
+  },
+  "city/Gurugram": {
+    "landmark": "Cyber City",
+    "sha256": "c7fdf5b3dd1c06b39b9d785fd9f532b8db5a8a4e8a21971246dc31f63c3e0552"
+  },
+  "city/Itanagar": {
+    "landmark": "Ita Fort",
+    "sha256": "c993bf69fd94a2d410e35c3a0a44d385b1bf3593add483d176d38555089e15c8"
+  },
+  "city/Dispur": {
+    "landmark": "Janata Bhawan",
+    "sha256": "648c48217cbb416532338bf03847d0ff3689418f76cff5b864a3e41b0bcc323a"
+  },
+  "city/Raipur": {
+    "landmark": "Vivekananda Sarovar",
+    "sha256": "2e212b0320a5474cd83b19ab787b5b498bc65d2bf41730a2d6004961c60f0923"
+  },
+  "city/Panaji": {
+    "landmark": "Church of Our Lady of the Immaculate Conception",
+    "sha256": "00019800f86fca5ac86fdf12fdc7ce4aa4344e045202086528952257388dd4b2"
+  },
+  "city/Gandhinagar": {
+    "landmark": "Akshardham",
+    "sha256": "c1a4069e96b930ce0bbc93826db6f132f81523d373c52c979ddf9eaf7608632b"
+  },
+  "city/Karnal": {
+    "landmark": "Karna Lake",
+    "sha256": "8e8bbf7a4e978f4bedcafccbf227ad7bc6fcb0049d7ba7d3ba2a893b19c2ade1"
+  },
+  "city/Shimla": {
+    "landmark": "Kalka–Shimla Railway",
+    "sha256": "0f7a60ebd5d8a3381360cceee516c44a506fab80089fb3b18a853af00c33bab0"
+  },
+  "city/Ranchi": {
+    "landmark": "Jagannath Temple",
+    "sha256": "ad4cf8c2bc9614d1839885a8af861d999070b20b28b965c32fb61f92a0eefc66"
+  },
+  "city/Bhopal": {
+    "landmark": "Upper Lake",
+    "sha256": "413f25e2efedd8b4ffce09b76a0179e7d5cbf582126a28d6dbf663342122bd26"
+  },
+  "city/Imphal": {
+    "landmark": "Kangla Fort",
+    "sha256": "5b1d4ae08bad1e950f9b07c56202f5a362d9140e871f21470c90fe4497a40dab"
+  },
+  "city/Shillong": {
+    "landmark": "Ward’s Lake",
+    "sha256": "03e2868f9a8b2ec922f952e22d12e2d2793c45ec54b7963dd11c6af8cbe88934"
+  },
+  "city/Aizawl": {
+    "landmark": "Solomon’s Temple",
+    "sha256": "79f7c467562c3589895f82a1c5050c96aa62c7b502e892569b8938f2917e3900"
+  },
+  "city/Kohima": {
+    "landmark": "Mary Help of Christians Cathedral",
+    "sha256": "21bc85c279d7906b87505ffcba1f264ce81cadb32769812034c692973f30aeb4"
+  },
+  "city/Bhubaneswar": {
+    "landmark": "Lingaraj Temple",
+    "sha256": "5f0744dc66430897d7ffaaad7ed570f9a240ac4bc1be737a36b063a8c529b414"
+  },
+  "city/Amritsar": {
+    "landmark": "Jallianwala Bagh",
+    "sha256": "ba5332c77be8dcea9d3bc8faff1596fd22ccb71d58ae1209f5019dd1e02c335f"
+  },
+  "city/Gangtok": {
+    "landmark": "Gangtok Ropeway",
+    "sha256": "33a61bc03ccaf3b04dbc61697dbb0de9793ff70c938b96a0f9a3cf65ae9d86b1"
+  },
+  "city/Agartala": {
+    "landmark": "Ujjayanta Palace",
+    "sha256": "361d244c96d3050b830eadfa1931a6450e552f82d582c09f33e262b9310e63a3"
+  },
+  "city/Dehradun": {
+    "landmark": "Forest Research Institute",
+    "sha256": "2530406f253d9e7ea0ad3471d33a000d83644d695cc3818bfb575e5de3855a39"
+  },
+  "city/Sri Vijaya Puram": {
+    "landmark": "Aberdeen Jetty",
+    "sha256": "b07874c8b1c5adc5a60f5324b02b731a010dd7b9afaffaab4511c4df0332223d"
+  },
+  "city/Daman": {
+    "landmark": "Moti Daman Fort",
+    "sha256": "8b71da0e21fc2b8491c1a20b16778c63c6dc669a266fc7b9d5b427ee09f66838"
+  },
+  "city/Srinagar": {
+    "landmark": "Shalimar Bagh",
+    "sha256": "ba2c5502b7b5b9f10eadc187558765602d4008f1c5a2993a5230b490c806f81f"
+  },
+  "city/Leh": {
+    "landmark": "Leh Palace",
+    "sha256": "0f17fe57b6f5e2f0e8002f2f1f36228115d0b7b26f827cf4c7adefd3189bb78f"
+  },
+  "city/Kavaratti": {
+    "landmark": "Kavaratti lagoon",
+    "sha256": "1dcd6f95a94219a18b7029c646fcce8fc3d4c99c6e627c397c84d13a6b8f16a0"
+  },
+  "city/Puducherry": {
+    "landmark": "Promenade Beach",
+    "sha256": "fd0ba9c3c76e56a288dd0d8f742cb87754612cf9712164e3712cc08e583a9b7a"
+  }
+}

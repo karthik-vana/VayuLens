@@ -71,7 +71,7 @@ export function parseBatch(air,wx,now){
 }
 async function read(url) {
   const res=await fetch(url,{signal:AbortSignal.timeout(8000),redirect:'error'});
-  if(!res.ok)throw Error('Provider error '+res.status);
+  if(!res.ok)throw Object.assign(Error('Provider error'),{status:res.status});
   const body=await res.json();
   if(!Array.isArray(body)||body.length!==points.length)throw Error('Unexpected location count');
   return body;
@@ -79,7 +79,8 @@ async function read(url) {
 export async function loadConditions(){
   const [a,w]=await Promise.allSettled([read(airURL),read(wxURL)]);
   const data=parseBatch(a.value,w.value,Math.floor(Date.now()/1000));
-  console.info(JSON.stringify({event:'conditions',air:a.status,weather:w.status,points:Object.keys(data.locations).length}));
+  const status=x=>x.status==='fulfilled'?'ok':x.reason?.status??x.reason?.name??'unavailable';
+  console.info(JSON.stringify({event:'conditions',air:status(a),weather:status(w),points:Object.keys(data.locations).length}));
   return data;
 }
 let memo,pending,lastAttempt=-Infinity;

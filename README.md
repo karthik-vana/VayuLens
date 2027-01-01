@@ -9,9 +9,10 @@
 
 1. **Today** opens the current air estimates near Visakhapatnam. Pick another city at the top. Select PM2.5 or PM10, then tap the chart or use the arrow keys to compare hours. Lower levels can still be high.
 2. **[7 days](https://vayulens-kv.vercel.app/#week)** shows daily weather and available particle averages. An average requires 24 valid hourly values for the same Indian calendar day. The global air forecast usually covers about five days. Dashes mean unavailable.
-3. **[India map](https://vayulens-kv.vercel.app/#india)** labels 28 states and 8 union territories. Switch to Cities for 48 reference locations. Zoom or use the menus. The map represents selected points. A single city cannot describe its whole region.
-4. **[Predict AQI](https://vayulens-kv.vercel.app/#predict)** accepts an Indian 4 pm city AQI from [CPCB](https://airquality.cpcb.gov.in/ccr/repository/aqi). Add the previous day’s reading if available. Choose **Try real data** to replay a bulletin. Visakhapatnam’s 93 on 21 November 2026 followed a 38. Two-day trend estimates **102** with range **68–136**. **Show actual** reveals **89**, a 13-point error.
-5. **[Models](https://vayulens-kv.vercel.app/#models)** compares the same case across six methods. Change the scope to your city or inspect missed high days. **[About](https://vayulens-kv.vercel.app/#about)** explains the terms, data and limitations.
+3. **[India map](https://vayulens-kv.vercel.app/#india)** labels 28 states and 8 union territories. Switch to Cities for 48 reference locations. Choosing a point updates the city at the top and the next tab. Zoom or use the menus. In States, tap Uttarakhand for Kedarnath Temple or Delhi for Qutub Minar. Switch to Cities for Dehradun’s Forest Research Institute or Delhi’s India Gate. The map represents selected points. A single city cannot describe its whole region.
+4. **[Predict AQI](https://vayulens-kv.vercel.app/#predict)** accepts an Indian 4 pm city AQI from [CPCB](https://airquality.cpcb.gov.in/ccr/repository/aqi). Add the previous day’s reading if available. Choose **Try real data** to replay a recorded bulletin. **Try another day** cycles through the seven latest matched examples for the city. **Show actual** reveals what happened. To test the full archive, select 21 November 2026 in Visakhapatnam. Two-day trend estimates **102** with range **68–136**. The actual value was **89**, a 13-point error.
+5. **Save PDF** downloads a one-page illustrated report with inputs, model, forecast, range and risk. **Save CSV** keeps the figures in spreadsheet form. Reveal the outcome first to include the actual reading. The PDF also shows the absolute error when revealed. Both downloads are generated on your device.
+6. **[Models](https://vayulens-kv.vercel.app/#models)** compares the same case across six methods. Change the scope to your city or inspect missed high days. **[About](https://vayulens-kv.vercel.app/#about)** explains the terms, data and limitations.
 
 VayuLens is a personal, non-commercial project by **Karthik Vana**. The map shows particle mass in µg/m³. The daily forecast uses the Indian Air Quality Index. Enter a bulletin value for a new AQI prediction. The app keeps the two scales separate. It provides estimates for planning and education. Check official reports and local guidance before acting.
 
@@ -85,11 +86,12 @@ Open [localhost on port 4173](http://127.0.0.1:4173/). The supplied server is fo
 ```bash
 npm test
 npm run benchmark
+node tests/compare.mjs
 npm ci --ignore-scripts
 npm run qa
 ```
 
-The Linux build uses a packaged headless Chromium. On other platforms point CHROME_PATH to a local Chromium executable. The QA suite checks all city selectors, each model, input validation, navigation, chart interactions, range explanations, CSV downloads, responsive layouts, motion settings, axe checks and HTTP responses. To run it against the public demo from a POSIX shell, use the following command.
+The Linux build uses a packaged headless Chromium. On other platforms point CHROME_PATH to a local Chromium executable. The QA suite checks all city selectors, each model, input validation, navigation, chart interactions, range explanations, illustrated PDF and CSV downloads, responsive layouts, motion settings, axe checks and HTTP responses. To run it against the public demo from a POSIX shell, use the following command.
 
 ```bash
 QA_BASE=https://vayulens-kv.vercel.app npm run qa
@@ -109,6 +111,7 @@ python -m ml.train
 python -m ml.trend
 python -m ml.risk
 python -m ml.evaluate
+python -m ml.examples
 node tests/parity.mjs
 npm test
 ```
@@ -117,11 +120,19 @@ Windows PowerShell users can activate the environment with `.venv\\Scripts\\Acti
 
 ## What was tested
 
-- Twelve Node test groups and three Python data tests cover invalid requests, thresholds, gaps, leakage, coordinates, local dates, bounds and artwork.
+- Eighteen Node test groups and three Python data tests cover invalid requests, thresholds, gaps, leakage, coordinates, local dates, bounds and artwork.
 - Today requests only the selected city illustration on first load. It defers the map, learned parameters and archive until needed. The hourly and weekly screens share one cached API response.
 - Chromium checks seven viewport sizes from 320 × 720 to 1440 × 1000. Automated accessibility checks include all six screens and phone dialogs. They cannot replace physical-device and assistive-technology tests.
-- One warmed Node benchmark on an AMD EPYC 9V74 measured **50.57 μs** p95 for Two-day trend including the independent risk calculation. This excludes network time, cold starts and rendering. Timings vary by machine and load.
+- One warmed Node benchmark on an AMD EPYC 9V74 measured **40.81 μs** p95 for Two-day trend including the independent risk calculation. This excludes network time, cold starts and rendering. Timings vary by machine and load.
+- In a [comparison benchmark](docs/comparison.json) the median time to compute all six results fell from 56.23 μs for six single calls to 22.30 μs for one shared calculation. The script checks identical outputs for 7,595 inputs and times four alternating rounds. This measures computation, excluding the page and network.
+- Integration checks cover simulated loss of the full archive, a mismatched archive, photo retry, touch on Delhi and Uttarakhand, slow image loading and all 24 distinct forecast pictures. [Reviewed artwork](tests/landmarks.json) binds names to file hashes. Refresh those hashes only after reviewing a replacement.
 - Reproducible workflows live under [.github/workflows](.github/workflows). The hosting build runs functional and browser checks before publication.
+
+## What happens when the forecast misses a spike?
+
+In the first Visakhapatnam example, the AQI went from 102 to 177 on 24 October 2026. The two-day model predicted 158 on 25 October. The actual was 254, outside the range of 113–203. The example was chosen by date and data agreement, independently of forecast quality. The report keeps this miss visible when the observation is revealed.
+
+The app flags changes of at least 50 AQI points when the previous input is available. Across 544 historical cases with such a change, the two-day model averaged 33.26 points of absolute error. The range contained 364 of those observations. This is a descriptive warning, not a new calibrated threshold.
 
 ## Data and credits
 

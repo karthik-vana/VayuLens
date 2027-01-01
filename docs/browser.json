@@ -32,10 +32,16 @@
   ],
   "violations": [],
   "base": "build",
-  "domContentLoaded": 102,
+  "domContentLoaded": 81,
   "initialArt": 1,
-  "air": "Air estimate · 31 Dec · 16:30 IST",
+  "air": "Air estimate · 1 Jan · 11:30 IST",
+  "mapSelection": true,
   "regions": 36,
   "referencePoints": 48,
-  "cities": 24
+  "reportDownloads": 33,
+  "distinctPictures": 24,
+  "cities": 24,
+  "touchMap": true,
+  "archiveFallback": true,
+  "imageRetry": true
 }

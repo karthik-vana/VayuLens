@@ -3,14 +3,14 @@ import {$,put,svg,art,pressed,data,num,time} from './ui.mjs';
 export {fresh,outlook} from './ui.mjs';
 
 // Label centre and optional leader coordinates in the same projection as india.json.
-const anchors=[
+export const anchors=[
  [319,442,242,434],[506,148,498,193],[460,223],[343,239],[312,387,265,339],
  [76,443,121,447],[64,305],[97,171,158,174],[262,98,183,117],[332,281],
- [163,454],[100,543,158,549],[204,297],[156,359],[550,267,491,259],[429,260,442,242],
+ [163,454],[100,543,168,549],[204,297],[156,359],[550,267,491,259],[429,260,442,242],
  [514,320,472,291],[563,228,497,235],[321,340],[77,112,143,131],[107,223],
  [379,170,389,201],[237,577,207,541],[217,394],[402,281,449,280],[251,223],
- [294,132,219,151],[425,348,378,303],[485,585,470,518],[80,142,172,140],
- [40,387,101,350],[248,177,179,183],[52,68,139,79],[179,52],[54,582,98,547],[300,514,229,516]
+ [305,132,219,151],[425,348,378,303],[485,585,470,518],[80,142,172,140],
+ [40,387,103,351],[287,177,179,183],[52,68,139,79],[179,52],[43,582,103,589.55],[300,514,228.4,517.1]
 ];
 const lineBreaks={0:['Andhra','Pradesh'],1:['Arunachal','Pradesh'],10:['Karnataka'],12:['Madhya','Pradesh'],25:['Uttar','Pradesh'],28:['Andaman &','Nicobar Islands'],30:['Dadra & Nagar Haveli','and Daman & Diu'],32:['Jammu &','Kashmir']};
 function cityLabels(){
@@ -28,32 +28,37 @@ function cityLabels(){
   occupied.push([...best.slice(0,2),width]);return best;
  });
 }
-export async function initAtlas(start,conditions,open){
+export async function initAtlas(start,conditions,open,onPick){
  const map=$('map'),paths=await data('india');
  if(paths.length!==36)throw Error('Bad map');
  let point=start,urban=false,zoom=1,cx=303,cy=318,drag;
  const shapes=[],labels=[],pins=[],layer=svg(map,'g',{}),cityLayer=svg(map,'g',{});
  const coords=cityLabels();
  function groupLabel(parent,entry,[x,y,ax,ay],lines,onSelect){
-  const g=svg(parent,'g',{class:'mapName','data-name':entry.name});
+  const g=svg(parent,'g',{class:'mapName','data-name':entry.name,'data-layer':parent===cityLayer?'city':'state'});
   if(ax!=null){
    svg(g,'path',{d:'M'+ax+','+ay+'L'+x+','+y,class:'leader'});
    svg(g,'circle',{cx:ax,cy:ay,r:parent===cityLayer?3.8:2.4});
   }
+  const width=Math.max(...lines.map(s=>s.length))*7.3+8;
+  svg(g,'rect',{x:x-width/2,y:y-lines.length*7-2,width,height:lines.length*14+4,fill:'transparent',class:'labelHit'});
   const txt=svg(g,'text',{x,y});
   lines.forEach((s,i)=>svg(txt,'tspan',{x,y:y+4+14*(i-(lines.length-1)/2)},s));
   g.onclick=onSelect;
   return g;
  }
- function choose(p,cityView=false){
+ function choose(p,cityView=false,notify=true){
   point=p;const r=regions[p.region];
+  if(notify)onPick(p);
   $('region').value=String(r.id);
   $('point').replaceChildren(...points.filter(c=>c.region===r.id).map(c=>new Option(c.name,c.name)));
   $('point').value=p.name;
   const postcard=showCity=>{
     const item=showCity?p:r;
     art('stateArt',item,!showCity);
-    put('stateName',item.name);put('stateLandmark',item.place+' · Illustration');
+    put('stateName',item.name);
+    put('placeKind',showCity?'City':r.id<28?'State':'Union territory');
+    put('stateLandmark',item.place+' · Illustration');
     put('flipArt',showCity?'View region':'View city');
     $('flipArt').onclick=()=>postcard(!showCity);
   };
@@ -73,7 +78,7 @@ export async function initAtlas(start,conditions,open){
   put('pointData',air||weather?'PM2.5  '+num(air?.fine,' µg/m³')+'   ·   '+num(weather?.temp,'°C'):waiting?'Loading estimates…':'Current data unavailable');
   put('pointHint',(air?'Air · '+time(air.at)+'. ':'')+(cities.includes(point)?'Daily AQI model available.':'Weather and particle estimates only.'));
  }
- function regionClick(r){choose(points.find(p=>p.name===r.city));}
+ function regionClick(r){choose(points.find(p=>p.region===r.id&&p.name===r.city),urban);}
  const base=svg(map,'g',{});map.prepend(base);
  regions.forEach(r=>{
   const shape=svg(base,'path',{d:paths[r.id],'data-region':r.id,'fill-rule':'evenodd',class:'territory'});
@@ -81,9 +86,9 @@ export async function initAtlas(start,conditions,open){
   labels.push(groupLabel(layer,r,anchors[r.id],lineBreaks[r.id]??[r.name],()=>regionClick(r)));
  });
  points.forEach(p=>pins.push(groupLabel(cityLayer,p,coords[p.id],[p.name],()=>choose(p,true))));
- function show(mode){
+ function show(mode,p=point){
   urban=mode;layer.style.display=urban?'none':'block';cityLayer.style.display=urban?'block':'none';
-  pressed('states',!mode);pressed('cityLayer',mode);choose(point,urban);
+  pressed('states',!mode);pressed('cityLayer',mode);choose(p,urban,false);
  }
  function frame(){
   const w=694/zoom,h=645/zoom;
@@ -114,8 +119,7 @@ export async function initAtlas(start,conditions,open){
  $('point').onchange=()=>choose(points.find(p=>p.name===$('point').value),true);
  $('openCity').onclick=()=>open(point,'today');$('openWeek').onclick=()=>open(point,'week');
  $('states').onclick=()=>show(false);$('cityLayer').onclick=()=>show(true);
- let current=start;
- $('syncCity').onclick=()=>choose(current,true);
+ $('syncCity').onclick=()=>{zoom=2;show(true);};
  frame();show(false);
- return {update,select:p=>{current=p;choose(p,urban);}};
+ return {update,select:(p,cityView=false)=>show(cityView||urban,p)};
 }

@@ -71,7 +71,7 @@
  </div>
 </section>
 <section id="india" hidden aria-label="Explore India">
- <div class="heading"><div><span class="eyebrow">28 states · 8 union territories</span><h1>Explore India</h1></div><button id="syncCity" class="outline"><i data-i="pin"></i> Selected city</button></div>
+ <div class="heading"><div><span class="eyebrow">28 states · 8 union territories</span><h1>Explore India</h1></div><button id="syncCity" class="outline"><i data-i="pin"></i> Zoom to city</button></div>
  <div class="mapGrid">
   <div class="mapPanel">
    <div class="switch" id="layers"><button id="states" aria-pressed="true">States</button><button id="cityLayer" aria-pressed="false">Cities</button></div><div id="tools"><button id="zoomin" aria-label="Zoom in">+</button><button id="zoomout" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset map"><i data-i="expand"></i></button></div>
@@ -82,14 +82,14 @@
   <article class="card controls">
    <label>State or union territory<select id="region"></select></label>
    <label>City<select id="point"></select></label>
-   <div class="postcard"><img id="stateArt" alt=""><button id="flipArt">View city</button><strong id="stateName"></strong><small id="stateLandmark"></small></div>
+   <div class="postcard"><img id="stateArt" alt=""><button id="flipArt">View city</button><small id="placeKind"></small><strong id="stateName"></strong><small id="stateLandmark"></small></div>
    <h2 id="airTitle"></h2><p id="pointData"></p><p class="hint" id="pointHint"></p>
    <div class="pair"><button class="action" id="openCity">Open today</button><button class="outline" id="openWeek">7 days</button></div>
   </article>
  </div>
 </section>
 <section id="predict" hidden aria-label="Daily AQI prediction">
- <div class="heading"><div><span class="eyebrow">India · Daily air quality index</span><h1>Predict the next day</h1></div><button id="example" class="outline"><i data-i="play"></i> Try real data</button></div>
+ <div class="heading"><div><span class="eyebrow">India · Daily air quality index</span><h1>Predict the next day</h1></div><button id="example" class="outline"><i data-i="play"></i> <span id="tryLabel">Try real data</span></button></div>
  <div class="prediction">
   <form class="card controls" id="controls" novalidate>
    <div class="switch mode" role="group" aria-label="Reading source"><button type="button" id="manual" aria-pressed="true">My reading</button><button type="button" id="demo" aria-pressed="false">Past examples</button></div>
@@ -97,6 +97,7 @@
    <div id="unsupported" class="caution" hidden></div>
    <label id="dateLabel">Bulletin date<input id="date" type="date" min="2025-12-31" aria-describedby="guide"></label>
    <label id="archiveLabel" hidden>Choose a recorded day<select id="archive"></select></label>
+   <div id="archiveNote" hidden><p role="status" id="archiveStatus" class="hint"></p><button type="button" class="textBtn" id="retryDays" hidden>Retry all dates</button></div>
    <p id="guide" class="hint">Use the city AQI from India’s <a target="_blank" rel="noopener noreferrer" href="https://airquality.cpcb.gov.in/ccr/repository/aqi">4 pm CPCB bulletin ↗</a>.</p>
    <div class="pair">
     <label>4 pm AQI<input id="aqi" type="text" inputmode="numeric" placeholder="e.g. 93" maxlength="6" aria-describedby="help"></label>
@@ -119,8 +120,14 @@
      <button class="textBtn" id="rangeHelp">Estimated range <span id="interval"></span> <i data-i="info"></i></button>
      <div class="risk"><b id="chance"></b><span>Chance of poor or worse air <small>Daily AQI above 200 · separate risk model</small></span></div>
      <p id="why"></p><p id="warning" class="caution" hidden></p>
-     <div class="row"><button id="reveal" class="outline">Show actual</button><a href="#models">Compare models</a><button id="save" class="textBtn">Save CSV ↓</button></div>
+     <div class="row"><button id="reveal" class="outline">Show actual</button><a href="#models">Compare models</a></div>
      <p id="outcome" role="status"></p>
+     <div class="exports">
+      <a id="pdf" class="action" aria-disabled="true">Preparing PDF…</a>
+      <button id="retryPdf" type="button" class="outline" hidden>Retry PDF</button>
+      <button id="save" class="outline">Save CSV</button>
+     </div>
+     <p id="exportNote" role="status" class="hint"></p>
      <details><summary>How did it get this result?</summary><p id="sensitivity"></p><p id="chartTitle"></p><div id="trendChart"></div></details>
     </div>
    </div>

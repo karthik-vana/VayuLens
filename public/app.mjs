@@ -1,4 +1,4 @@
-import {$,put,node,icon,art,now,fresh,info} from './ui.mjs';
+import {$,put,node,icon,art,now,fresh,timedFetch,mergeFeeds} from './ui.mjs';
 import {points,regions,cities} from './places.mjs';
 import {showWeather,initWeather} from './weather.mjs';
 
@@ -21,10 +21,10 @@ async function refresh(){
  if(waiting)return;
  waiting=true;attempt=now();paint();
  try{
-  const r=await fetch('/api/air',{signal:AbortSignal.timeout(12000)});
+  const r=await timedFetch('/api/air',12000);
   if(!r.ok)throw Error();
   const payload=await r.json();
-  if(payload.locations&&fresh(payload.issued,now()))feed=payload;
+  if(payload.locations&&fresh(payload.issued,now()))feed=mergeFeeds(feed,payload,now());
  }catch{ /* A previously checked reading is still subject to the freshness limit. */ }
  finally{waiting=false;paint();}
 }
@@ -35,10 +35,15 @@ function tick(){
 setInterval(tick,60000);
 document.addEventListener('visibilitychange',tick);
 initWeather(refresh);
+function setCurrent(point){
+ if(selected===point)return;
+ selected=point;
+ put('chosen',point.name);
+ forecast?.select(point);
+}
 function select(point,target=screen){
- selected=point;put('chosen',selected.name);
- forecast?.select(selected);
- atlas?.select(selected);
+ setCurrent(point);
+ if(screen!=='india'||target==='india')atlas?.select(point,screen==='india');
  if(screen!==target)location.hash=target;
  else paint();
 }
@@ -51,7 +56,7 @@ function search(){
  for(const p of hits){
   const b=node('button'),title=node('span',p.name);title.append(node('small',regions[p.region].name));
   b.append(title,node('small',cities.includes(p)?'Air + AQI':'Air'));
-  b.onclick=()=>{select(p,['about','models'].includes(screen)?'today':screen);$('picker').close();};
+  b.onclick=()=>{$('picker').close();select(p,['about','models'].includes(screen)?'today':screen);if(screen==='predict')forecast?.present();};
   root.append(b);
  }
 }
@@ -80,7 +85,7 @@ async function render(){
    if(!atlas){
     atlasTask??=import('./atlas.mjs').then(async lib=>{
       const initial=selected;
-      const view=await lib.initAtlas(initial,conditions,select);
+      const view=await lib.initAtlas(initial,conditions,select,setCurrent);
       if(initial!==selected)view.select(selected);
       return view;
     }).finally(()=>{atlasTask=undefined;});

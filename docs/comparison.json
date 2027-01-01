@@ -1,0 +1,17 @@
+{
+  "node": "v24.24.0",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "rows": 7595,
+  "rounds": 4,
+  "models": 6,
+  "individual": {
+    "p50_us": 56.23,
+    "p95_us": 176.1
+  },
+  "shared": {
+    "p50_us": 22.3,
+    "p95_us": 55.5
+  },
+  "medianSpeedup": 2.52,
+  "userCPUSeconds": 4.31
+}

@@ -321,6 +321,21 @@ try{
  await audit('nearby cities');
  await page.locator('#mapChoices button').filter({hasText:'Delhi'}).tap();
  await checkArt('city','Delhi','Delhi','c6','India Gate');
+ const mobilePhoto=await $('stateArt').evaluate(img=>{
+   const rect=img.getBoundingClientRect();
+   const button=document.getElementById('flipArt').getBoundingClientRect();
+   const text=document.getElementById('placeKind').getBoundingClientRect();
+   const [x]=getComputedStyle(img).objectPosition.split(' ');
+   const scaledWidth=Math.max(rect.width,img.naturalWidth*rect.height/img.naturalHeight);
+   // The India Gate arch spans roughly 57% through 86% of the original panorama.
+   const offset=(scaledWidth-rect.width)*parseFloat(x)/100;
+   return rect.height>=90&&rect.right<=button.left&&rect.bottom<=text.top&&
+     scaledWidth*.57>=offset&&scaledWidth*.86<=offset+rect.width;
+ });
+ assert.ok(mobilePhoto,'The Delhi landmark should be visible above its caption without the switch overlapping');
+ qa.mobileLandmark=mobilePhoto;
+ await page.locator('.mapGrid .controls').screenshot({path:out+'/delhi-card.jpg',type:'jpeg',quality:88});
+ await page.evaluate(()=>scrollTo(0,0));
  await atMap(184,184.3,true);
  await page.locator('#mapChoices button').filter({hasText:'Noida'}).tap();
  await checkArt('city','Noida','Noida','c22','Wave One skyline');

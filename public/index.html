@@ -82,7 +82,10 @@
   <article class="card controls">
    <label>State or union territory<select id="region"></select></label>
    <label>City for air &amp; weather<select id="point"></select></label>
-   <div class="postcard"><img id="stateArt" alt=""><button id="flipArt">View city</button><small id="placeKind"></small><strong id="stateName"></strong><small id="stateLandmark"></small></div>
+   <div class="mapScene">
+    <div class="postcard"><img id="stateArt" alt=""><small id="placeKind"></small><strong id="stateName"></strong><small id="stateLandmark"></small></div>
+    <button id="flipArt">View city</button>
+   </div>
    <h2 id="airTitle"></h2><p id="pointData"></p><p class="hint" id="pointHint"></p>
    <div class="pair"><button class="action" id="openCity">Open today</button><button class="outline" id="openWeek">7 days</button></div>
   </article>

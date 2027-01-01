@@ -149,14 +149,16 @@ footer a{font-weight:600}
 .mapPanel>small{font-size:11px;align-self:flex-end;padding:4px 15px 10px;color:#355565}
 #mapLabel{font-weight:bold;position:absolute;bottom:10px;left:14px;max-width:46%;font-size:13px;color:#0d4950}
 .postcard,.answerArt{position:relative;isolation:isolate;background:#133d4d;color:white;overflow:hidden}
-.postcard{border-radius:15px;height:clamp(166px,23vh,244px);margin-top:17px;display:flex;justify-content:end;flex-direction:column;padding:17px}
+.mapScene{position:relative;margin-top:17px}
+.postcard{border-radius:15px;height:clamp(166px,23vh,244px);display:flex;justify-content:end;flex-direction:column;padding:17px}
 .postcard img,.answerArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 .postcard::after,.answerArt::after{content:'';z-index:-1;background:linear-gradient(transparent 24%,#062535ef 95%)}
 img[data-loaded=pending],img[data-loaded=error]{visibility:hidden}
 #stateArt{object-position:50% 30%}
+#stateArt[data-panorama]{object-position:81% 30%}
 #placeKind{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.3px;color:#fff;text-shadow:0 1px 4px #062535}
 #stateLandmark,#stateName{text-shadow:0 1px 4px #062535}
-#flipArt{width:auto;padding:0 13px;top:12px;right:12px;border-radius:24px;font-size:13px;height:37px;background:#0a2c40e6}
+#flipArt{width:auto;padding:0 13px;top:12px;left:12px;right:auto;border-radius:24px;font-size:13px;height:37px;background:#0a2c40e6}
 #stateName{font-size:22px;font-weight:650;line-height:1.2}
 #stateLandmark{font-size:12px}
 #airTitle{margin-top:17px}
@@ -294,14 +296,21 @@ dialog::backdrop{background:#08283b80;backdrop-filter:blur(5px)}
  .hourAside p{margin-bottom:8px}.hourAside .subtle{margin:0}
  .hourAside a{height:100%;padding:8px;line-height:1.25;font-size:14px;text-align:center}
  .mapGrid{margin:0}.mapPanel{padding-top:32px}#map{height:auto;max-height:59vh}
- .mapGrid .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px 11px}
+ .mapGrid .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 11px}
  .mapGrid label{align-self:end;margin:0}
- .postcard{grid-column:1;grid-row:2/5;margin:2px 0 0;min-height:155px;height:auto;padding:13px}
+ .mapScene{display:contents}
+ .mapGrid .controls>*{min-width:0}
+ .postcard{grid-column:1;grid-row:2/6;margin:2px 0 0;min-width:0;height:auto;padding:0 0 10px}
+ .postcard::after{display:none}
+ .postcard img{position:static;flex:1 1 94px;height:0;min-height:94px;z-index:auto;margin-bottom:9px}
+ .postcard :is(small,strong){margin:0 11px;overflow-wrap:anywhere}
+ #flipArt{position:static;grid-column:2;grid-row:5;min-height:37px;align-self:end;justify-self:stretch;font-size:13px;background:var(--pale);color:#064e47;border:1px solid #c4e6de}
+ #flipArt:hover{color:white;background:#06564e}
  .mapGrid .controls h2,.mapGrid .controls p{margin:0;align-self:center}
  .mapGrid .pair{grid-column:1/-1;margin:0}
  #layers{top:6px;right:6px}#tools{right:6px;bottom:32px}
  .mapPanel>small{font-size:10px;padding-right:10px}#mapLabel{font-size:11px}
- #stateName{font-size:19px}#flipArt{font-size:12px;height:34px;top:9px;right:9px}
+ #stateName{font-size:18px}
  #stateLandmark{font-size:11px}
  #comparison{display:grid;align-items:start;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
  .modelRow.columnHead{display:none}

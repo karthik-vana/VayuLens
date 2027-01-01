@@ -93,6 +93,8 @@ export async function initAtlas(start,conditions,open,onPick){
   $('point').replaceChildren(...points.filter(c=>c.region===r.id).map(c=>new Option(c.name,c.name)));
   $('point').value=p.name;
   const item=urban?p:r;
+  // The original city panoramas place their landmark on the right.
+  $('stateArt').toggleAttribute('data-panorama',urban&&cities.includes(p));
   art('stateArt',item,!urban);
   put('stateName',item.name);
   put('placeKind',urban?'City':r.id<28?'State':'Union territory');

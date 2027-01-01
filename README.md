@@ -65,7 +65,7 @@ flowchart TD
   I --> K["Optional Node forecast endpoint"]
   L["CAMS via Open-Meteo"] --> M["Validate units, time and location"]
   N["Open-Meteo weather"] --> M
-  M --> O["Shared cache for 48 points"]
+  M --> O["Cached groups of eight cities"]
   O --> P["Map and hourly outlook"]
 ```
 
@@ -120,8 +120,8 @@ Windows PowerShell users can activate the environment with `.venv\\Scripts\\Acti
 
 ## What was tested
 
-- Eighteen Node test groups and three Python data tests cover invalid requests, thresholds, gaps, leakage, coordinates, local dates, bounds and artwork.
-- Today requests only the selected city illustration on first load. It defers the map, learned parameters and archive until needed. The hourly and weekly screens share one cached API response.
+- Twenty Node test groups and three Python data tests cover invalid requests, thresholds, gaps, leakage, coordinates, local dates, bounds and artwork.
+- Today requests only the selected city illustration on first load. It defers the map, learned parameters and archive until needed. The hourly and weekly screens share one cached response for the active group of eight cities. The first visit requests eight locations per provider, down from 48. The app waits briefly before fetching a different group during rapid map changes.
 - Chromium checks seven viewport sizes from 320 × 720 to 1440 × 1000. Automated accessibility checks include all six screens and phone dialogs. They cannot replace physical-device and assistive-technology tests.
 - One warmed Node benchmark on an AMD EPYC 9V74 measured **40.81 μs** p95 for Two-day trend including the independent risk calculation. This excludes network time, cold starts and rendering. Timings vary by machine and load.
 - In a [comparison benchmark](docs/comparison.json) the median time to compute all six results fell from 56.23 μs for six single calls to 22.30 μs for one shared calculation. The script checks identical outputs for 7,595 inputs and times four alternating rounds. This measures computation, excluding the page and network.

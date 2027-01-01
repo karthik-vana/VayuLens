@@ -25,7 +25,7 @@ const topics=[
  'Yes. Two-day trend averaged 16.47 points of error across 7,595 tests from 1 January to 22 November 2026. It missed 156 of 504 days above 200. This is a historical comparison. The period has already been studied and future results may differ.',
  'The range aims to include about 8 out of 10 readings over time. A separate model estimates the chance of poor air. For example, 20% means about 1 in 5 similar cases. We hide risk when too few similar readings exist. Smoke, dust and sudden weather changes can cause surprises.'],
  ['Privacy and session checks',
- 'Your entries stay in this tab. PDF and CSV files are created on your device. No GPS or tracking cookies are used. The host may record normal page requests. Each refresh requests the same list of public locations.']
+ 'Your entries stay in this tab. PDF and CSV files are created on your device. No GPS or tracking cookies are used. The host may record normal page requests. Each refresh requests a fixed group of eight cities that includes the one you selected. Your exact location is never requested.']
 ];
 export function guide(){
  const root=$('topics');if(root.childElementCount)return;

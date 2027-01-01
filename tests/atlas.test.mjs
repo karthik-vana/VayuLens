@@ -111,3 +111,49 @@ test('partial updates do not erase fresh data, mix cities or extend an expired r
  assert.equal(got.locations.Mumbai.air,undefined);assert.equal(got.locations.Dehradun.air.fine,12);
  assert.equal(mergeFeeds(got,update,now+110).locations.Delhi.weather,undefined);
 });
+
+import {loadConditions} from '../api/air.js';
+test('an unavailable weather batch leaves eight gaps without shifting other cities',async()=>{
+ const calls=[],at=Math.floor(Date.now()/1000);
+ const response=await loadConditions(async(url,count)=>{
+  const i=calls.length;
+  calls.push(count);
+  if(i===3)throw new Error('Simulated outage');
+  const params=new URL(url).searchParams;
+  const lat=params.get('latitude').split(',').map(Number);
+  const lon=params.get('longitude').split(',').map(Number);
+  assert.equal(lat.length,count);
+  return lat.map((latitude,j)=>{
+   const c=i===0?feed:wx;
+   return {...c,latitude,longitude:lon[j],current:{...c.current,time:at,temperature_2m:i}};
+  });
+ });
+ assert.deepEqual(calls,[48,8,8,8,8,8,8]);
+ for(const [i,p] of points.entries()){
+  const row=response.locations[p.name];
+  assert.equal(row.air.fine,0);
+  assert.equal(row.weather?.temp,i>=16&&i<24?undefined:Math.floor(i/8)+1,p.name);
+ }
+});
+
+test('group requests stay within the eight assigned cities and reject other query forms',async()=>{
+ for(let group=0;group<6;group++){
+  const at=Math.floor(Date.now()/1000);
+  const names=points.slice(group*8,group*8+8).map(q=>q.name);
+  const data=await loadConditions(async(url,count)=>{
+   const params=new URL(url).searchParams;
+   const lat=params.get('latitude').split(',').map(Number),lon=params.get('longitude').split(',').map(Number);
+   assert.equal(count,8);
+   return lat.map((latitude,i)=>{
+    const item=url.includes('air-quality')?feed:wx;
+    return {...item,latitude,longitude:lon[i],current:{...item.current,time:at}};
+   });
+  },group);
+  assert.deepEqual(Object.keys(data.locations),names);
+  assert.ok(Object.values(data.locations).every(row=>row.weather&&row.air));
+ }
+ const res={setHeader(){},status(v){this.code=v;return this;},json(){return this.code;}};
+ for(const query of ['group=6','group=-1','group=2&group=1','group=1.5','city=Delhi','group=00']){
+  assert.equal(await air({url:'/api/air?'+query,method:'GET'},res),400);
+ }
+});

@@ -99,13 +99,20 @@ try{
  await click('explainPM');await audit('help');await close();
  qa.air=await val('freshness');
  if(!server){
+   const group=await page.request.get(base+'/api/air?group=0');
+   assert.equal(group.status(),200);
+   const home=(await group.json()).locations.Visakhapatnam;
+   qa.firstCity={air:home?.air?.hourly?.length??0,weather:Object.keys(home?.weather?.days??{}).length};
+   console.log('Selected group',JSON.stringify(qa.firstCity));
    const res=await page.request.get(base+'/api/air');
    assert.equal(res.status(),200);
    const rows=Object.values((await res.json()).locations);
    qa.coverage={air:rows.filter(r=>r.air?.hourly?.length===24).length,
      weather:rows.filter(r=>Object.keys(r.weather?.days??{}).length===7).length,
      completeDays:rows.map(r=>Object.values(r.air?.days??{}).filter(v=>v.every(Number.isFinite)).length)};
+   console.log('Full feed',JSON.stringify(qa.coverage));
    assert.ok(qa.coverage.air&&qa.coverage.weather);
+   assert.ok(qa.firstCity.air&&qa.firstCity.weather,'The selected city must have weather and air estimates');
  }
  if(await $('hours').isVisible()){
    await click('pm10');assert.match(await val('lowLabel'),/PM10/);
@@ -286,7 +293,7 @@ try{
  await go('today');assert.equal(await $('cityArt').evaluate(e=>getComputedStyle(e).animationName),'none');
  await page.emulateMedia({reducedMotion:'no-preference'});await go('week');
  await $('week').evaluate(async e=>{await Promise.all(e.getAnimations().map(a=>a.finished));});
- await page.route('**/api/air',route=>route.fulfill({status:503,json:{error:'Unavailable'}}));
+ await page.route('**/api/air*',route=>route.fulfill({status:503,json:{error:'Unavailable'}}));
  await go('today');await page.reload({waitUntil:'networkidle'});
  assert.match(await val('freshness'),/No recent/);assert.equal(await val('fine'),'—');
  await go('predict');await page.locator('#model option').first().waitFor({state:'attached'});await click('demo');await $('answerDialog').waitFor();assert.equal(await val('estimate'),'158');

@@ -2,15 +2,18 @@ import {$,put,node,icon,art,now,fresh,timedFetch,mergeFeeds} from './ui.mjs';
 import {points,regions,cities} from './places.mjs';
 import {showWeather,initWeather} from './weather.mjs';
 
-let selected=points[0],screen,feed,waiting=false,attempt=0,atlas,forecast,serial=0;
-let atlasTask,forecastTask;
+let selected=points[0],screen,feed,atlas,forecast,serial=0;
+let atlasTask,forecastTask,mapTimer;
+const groupOf=p=>Math.floor(p.id/8);
+const attempts=new Map(),pendingGroups=new Set();
 const routes=['today','week','india','predict','models','about'];
 const aliases={map:'india',forecast:'predict',controls:'predict',analysis:'week',top:'today'};
 const titles=['Today','7 days','India map','Predict AQI','Models','About'];
 for(const el of document.querySelectorAll('[data-i]'))icon(el,el.dataset.i);
 for(const btn of document.querySelectorAll('.close'))btn.onclick=()=>btn.closest('dialog').close();
 function conditions(point){
- const row=feed?.locations[point.name],t=now();
+ const row=feed?.locations[point.name],t=now(),group=groupOf(point);
+ const waiting=pendingGroups.has(group)||!attempts.has(group);
  return {air:fresh(row?.air?.at,t)?row.air:null,weather:fresh(row?.weather?.at,t)?row.weather:null,waiting};
 }
 function paint(){
@@ -18,19 +21,20 @@ function paint(){
  if(screen==='india')atlas?.update();
 }
 async function refresh(){
- if(waiting)return;
- waiting=true;attempt=now();paint();
+ const group=groupOf(selected);
+ if(pendingGroups.has(group))return;
+ pendingGroups.add(group);attempts.set(group,now());paint();
  try{
-  const r=await timedFetch('/api/air',12000);
+  const r=await timedFetch('/api/air?group='+group,12000);
   if(!r.ok)throw Error();
   const payload=await r.json();
   if(payload.locations&&fresh(payload.issued,now()))feed=mergeFeeds(feed,payload,now());
  }catch{ /* A previously checked reading is still subject to the freshness limit. */ }
- finally{waiting=false;paint();}
+ finally{pendingGroups.delete(group);if(group===groupOf(selected))paint();}
 }
 function tick(){
  if(document.hidden||!['today','week','india'].includes(screen))return;
- if(now()-attempt>=900)refresh();else paint();
+ if(now()-(attempts.get(groupOf(selected))??0)>=900)refresh();else paint();
 }
 setInterval(tick,60000);
 document.addEventListener('visibilitychange',tick);
@@ -40,12 +44,15 @@ function setCurrent(point){
  selected=point;
  put('chosen',point.name);
  forecast?.select(point);
+ clearTimeout(mapTimer);
+ // Avoid sending requests for every intermediate point when a user moves through the map.
+ if(screen==='india')mapTimer=setTimeout(tick,380);
 }
 function select(point,target=screen){
  setCurrent(point);
  if(screen!=='india'||target==='india')atlas?.select(point,screen==='india');
  if(screen!==target)location.hash=target;
- else paint();
+ else tick();
 }
 const names={Visakhapatnam:'vizag',Bengaluru:'bangalore',Mumbai:'bombay',Chennai:'madras',Kolkata:'calcutta',Delhi:'new delhi',Rajamahendravaram:'rajahmundry','Sri Vijaya Puram':'port blair',Thiruvananthapuram:'trivandrum',Gurugram:'gurgaon'};
 function search(){

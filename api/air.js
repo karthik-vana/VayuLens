@@ -2,9 +2,9 @@ import { points } from '../public/places.mjs';
 
 // Fixed public points only. User-supplied coordinates, locations and URLs are never forwarded.
 export {points};
-const coords = new URLSearchParams({latitude:points.map(p=>p.lat).join(','),longitude:points.map(p=>p.lon).join(','),timeformat:'unixtime',timezone:'Asia/Kolkata'});
-const airURL='https://air-quality-api.open-meteo.com/v1/air-quality?'+coords+'&current=pm2_5,pm10&hourly=pm2_5,pm10&forecast_days=7';
-const wxURL='https://api.open-meteo.com/v1/forecast?'+coords+'&current=temperature_2m,wind_speed_10m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&forecast_days=7';
+const coords = group=>new URLSearchParams({latitude:group.map(p=>p.lat).join(','),longitude:group.map(p=>p.lon).join(','),timeformat:'unixtime',timezone:'Asia/Kolkata'});
+const airURL=group=>'https://air-quality-api.open-meteo.com/v1/air-quality?'+coords(group)+'&current=pm2_5,pm10&hourly=pm2_5,pm10&forecast_days=7';
+const wxURL=group=>'https://api.open-meteo.com/v1/forecast?'+coords(group)+'&current=temperature_2m,wind_speed_10m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&forecast_days=7';
 const valid=(v,max,min=0)=>Number.isFinite(v)&&v>=min&&v<=max?v:null;
 export const recent=(v,now)=>Number.isSafeInteger(v)&&v<=now+600&&v>=now-7200;
 function near(data,p){
@@ -41,9 +41,9 @@ function weatherDays(w,now){
   }
   return days;
 }
-export function parseBatch(air,wx,now){
+export function parseBatch(air,wx,now,selected=points){
   const locations={};
-  for(const [i,point] of points.entries()){
+  for(const [i,point] of selected.entries()){
     const a=air?.[i],w=wx?.[i],c=a?.current,t=w?.current;
     const row={};
     if(near(a,point)&&recent(c?.time,now)&&a.current_units?.pm2_5==='μg/m³'&&a.current_units?.pm10==='μg/m³'){
@@ -69,35 +69,51 @@ export function parseBatch(air,wx,now){
   }
   return {issued:now,locations};
 }
-async function read(url) {
+async function read(url,count) {
   const res=await fetch(url,{signal:AbortSignal.timeout(8000),redirect:'error'});
   if(!res.ok)throw Object.assign(Error('Provider error'),{status:res.status});
   const body=await res.json();
-  if(!Array.isArray(body)||body.length!==points.length)throw Error('Unexpected location count');
+  if(!Array.isArray(body)||body.length!==count)throw Error('Unexpected location count');
   return body;
 }
-export async function loadConditions(){
-  const [a,w]=await Promise.allSettled([read(airURL),read(wxURL)]);
-  const data=parseBatch(a.value,w.value,Math.floor(Date.now()/1000));
+// The app requests just one fixed group. The original all-city URL stays available.
+const groups=Array.from({length:Math.ceil(points.length/8)},(_,i)=>points.slice(i*8,i*8+8));
+export async function loadConditions(request=read,batch=null){
+  const selected=batch===null?points:groups[batch];
+  const weatherGroups=batch===null?groups:[selected];
+  const [air,...weather]=await Promise.allSettled([
+    request(airURL(selected),selected.length),
+    ...weatherGroups.map(group=>request(wxURL(group),group.length))
+  ]);
+  // A missing group must not change the correspondence between rows and cities.
+  const rows=weather.flatMap((result,i)=>result.value??Array(weatherGroups[i].length).fill(null));
+  const data=parseBatch(air.value,rows,Math.floor(Date.now()/1000),selected);
   const status=x=>x.status==='fulfilled'?'ok':x.reason?.status??x.reason?.name??'unavailable';
-  console.info(JSON.stringify({event:'conditions',air:status(a),weather:status(w),points:Object.keys(data.locations).length}));
+  const locations=Object.values(data.locations);
+  console.info(JSON.stringify({event:'conditions',air:status(air),weather:weather.map(status),
+    airPoints:locations.filter(r=>r.air).length,weatherPoints:locations.filter(r=>r.weather).length}));
   return data;
 }
-let memo,pending,lastAttempt=-Infinity;
+const caches=new Map();
 export default async function handler(req,res){
   if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Use GET.'});}
-  if(req.url?.includes('?'))return res.status(400).json({error:'Use /api/air without parameters.'});
+  const query=req.url?.includes('?')?req.url.slice(req.url.indexOf('?')):'';
+  if(query&&!/^\?group=[0-5]$/.test(query))return res.status(400).json({error:'Choose a group from 0 through 5 or omit the query.'});
+  const group=query?Number(query.slice(-1)):null;
+  if(!caches.has(group))caches.set(group,{lastAttempt:-Infinity});
+  const slot=caches.get(group);
   const now=Math.floor(Date.now()/1000);
-  if(pending||((!memo||now-memo.issued>=900)&&now-lastAttempt>=120)){
-    lastAttempt=now;
-    pending??=loadConditions().finally(()=>{pending=null;});
-    const fresh=await pending;
-    if(Object.keys(fresh.locations).length)memo=fresh;
+  if(!slot.pending&&(!slot.memo||now-slot.memo.issued>=900)&&now-slot.lastAttempt>=180){
+    slot.lastAttempt=now;
+    slot.pending=loadConditions(read,group).then(fresh=>{
+      if(Object.keys(fresh.locations).length)slot.memo=fresh;
+    }).finally(()=>{slot.pending=null;});
   }
-  if(!memo||now-memo.issued>1800){
+  if(slot.pending)await slot.pending;
+  if(!slot.memo||now-slot.memo.issued>1800){
     res.setHeader('Cache-Control','public, max-age=30, s-maxage=90');
     return res.status(503).json({error:'Current estimates unavailable.'});
   }
   res.setHeader('Cache-Control','public, max-age=120, s-maxage=900, stale-while-revalidate=300');
-  return res.status(200).json(memo);
+  return res.status(200).json(slot.memo);
 }
